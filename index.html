@@ -204,7 +204,7 @@ b.x+=b.dir*(70+(angry?55:0)+g.bossN*12)*dt;if(b.x<64||b.x>LW-64){b.dir*=-1;b.x=M
 b.atk-=dt;if(b.atk>0)return;
 if(b.rng()<.68){const xs=[g.px];if(angry)xs.push(30+b.rng()*(LW-60));
  for(const x of xs)g.lasers.push({x,warn:Math.max(.55,.95-g.bossN*.08),fire:.45,w:28,hit:0});sfx('charge')}
-else{const n=angry?4:3;for(let i=0;i<n;i++)g.items.push({type:'L',x:24+b.rng()*(LW-48),y:b.y+40,vy:190+b.rng()*90,r:16,rot:0,spin:(b.rng()-.5)*3,dead:0});pop('CATCH THESE Ls',b.x,b.y+70,'#e0001b',16,.9)}
+else{const n=angry?4:3;for(let i=0;i<n;i++)g.items.push({type:'L',x:24+b.rng()*(LW-48),y:b.y+40,vy:190+b.rng()*90,r:16,rot:0,spin:(b.rng()-.5)*3,dead:0});pop('TAKE THE L!',b.x,b.y+70,'#e0001b',18,1)}
 b.atk=(angry?1.15:1.7)-Math.min(.45,g.bossN*.12)}
 function bossHit(g){const b=g.boss;b.hp--;b.hits++;b.flash=.12;g.score+=50;
 if(b.hits%4===0)g.items.push({type:'orb',x:b.x,y:b.y+50,vy:170,r:14,rot:0,spin:0,dead:0});
