@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura Farm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud, goofy, sticker-bomb meme energy for ten-year-olds
+   IDEA: an arcade cabinet covered in meme stickers
+   PICTURE: the game itself, big, first thing on the page
+   COLOUR and TYPE: highlighter yellow ground, black ink, hot pink + sky cyan; Bungee + Rubik
+   LAYOUT: title strip, game stage beside a leaderboard column; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffe14d,#16130a);--ink:light-dark(#111,#fff3b8);--card:light-dark(#fff,#262013);--line:light-dark(#111,#ffe14d);--pink:#ff3d7f;--sky:#38cfff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.top{padding:18px max(4vw,16px) 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;max-width:1240px;margin:auto}
+h1{font-size:clamp(34px,6vw,52px);transform:rotate(-2deg);text-shadow:3px 3px 0 var(--pink)}
+.top p{margin:0;font-weight:600}
+.wrap{display:grid;gap:26px;padding:12px max(4vw,16px) 40px;max-width:1240px;margin:auto;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.wrap{grid-template-columns:minmax(0,440px) minmax(0,1fr);align-items:start}}
+.stage{position:relative;width:100%;max-width:min(440px,calc((100svh - 40px)*2/3));margin-inline:auto;aspect-ratio:2/3;border:4px solid #111;border-radius:18px;overflow:hidden;box-shadow:8px 8px 0 var(--line);touch-action:none;user-select:none;-webkit-user-select:none;background:var(--sky)}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;top:8px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;font-family:Bungee,Impact,sans-serif;font-size:20px;color:#111;pointer-events:none;text-shadow:2px 2px 0 #fff}
+#mx{background:#111;color:#ffe14d;padding:0 10px;border-radius:8px;text-shadow:none}
+#lv{color:#e0001b;letter-spacing:2px}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(17,17,17,.35);padding:12px}
+.ov[hidden]{display:none}
+.pan{background:#fff;color:#111;border:4px solid #111;border-radius:18px;padding:20px;box-shadow:6px 6px 0 #111;width:min(100%,320px);text-align:center;display:grid;gap:10px}
+.pan p{margin:0}
+.pan .title{font-size:34px;color:var(--pink);text-shadow:2px 2px 0 #111}
+.rank{font-size:26px;color:var(--pink);text-shadow:2px 2px 0 #111}
+.score{font-size:46px}
+.nb{font-family:Bungee,sans-serif;background:#3be37a;border:3px solid #111;border-radius:10px;padding:2px 8px;transform:rotate(-2deg)}
+.tiny{font-size:13px;color:#444}
+.pan label{font-weight:800;text-align:left;font-size:14px}
+.pan input,textarea{display:block;width:100%;font:16px Rubik,sans-serif;padding:10px 12px;border:3px solid #111;border-radius:10px;background:#fff;color:#111;margin-top:4px}
+.pan input{text-transform:uppercase;font-weight:800}
+.btn{font:18px Bungee,Impact,sans-serif;min-height:48px;padding:8px 16px;border:3px solid #111;border-radius:12px;background:var(--pink);color:#fff;box-shadow:4px 4px 0 #111;cursor:pointer}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #111}
+.btn.ghost{background:#fff;color:#111}
+.btn.sm{font-size:14px;min-height:44px;padding:6px 12px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+.link{background:none;border:0;font:600 15px Rubik,sans-serif;color:#111;text-decoration:underline;min-height:44px;cursor:pointer}
+#mute{position:absolute;left:8px;bottom:4px;font:600 13px Rubik,sans-serif;color:#fff;background:none;border:0;min-height:36px;padding:0 6px;cursor:pointer;text-decoration:underline}
+.card{background:var(--card);border:3px solid var(--line);border-radius:18px;padding:20px;box-shadow:6px 6px 0 var(--line);margin-bottom:26px}
+.card h2{font-size:24px;margin-bottom:4px}
+.sub{margin:0 0 12px;font-size:14px;opacity:.8}
+ol{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:6px}
+ol li{display:flex;align-items:center;gap:10px;padding:8px 12px;border:2px solid var(--line);border-radius:10px;font-weight:800}
+ol li .pl{font-family:Bungee,sans-serif;width:2.2em;flex:none}
+ol li .nm{flex:1;overflow:hidden;text-overflow:ellipsis}
+ol li .pt{font-variant-numeric:tabular-nums;white-space:nowrap}
+ol li:nth-child(1){background:#ffd21f;color:#111}ol li:nth-child(2){background:#dfe6ee;color:#111}ol li:nth-child(3){background:#f2b37a;color:#111}
+ol li.me .nm::after{content:" (you)";font-weight:400}
+.empty{opacity:.75;font-style:italic;margin:0 0 16px}
+.card label{font-weight:800;font-size:14px}
+textarea{min-height:64px;resize:vertical;background:var(--bg);color:var(--ink);border-color:var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.card .btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line);box-shadow:4px 4px 0 var(--line)}
+.legend{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.legend li{display:flex;gap:12px;align-items:center}
+.sw{width:36px;height:36px;display:inline-grid;place-items:center;border:3px solid #111;font-family:Bungee,sans-serif;flex:none}
+.sw.o{border-radius:50%;background:#ffd21f}.sw.L{background:#e0001b;color:#fff;border-radius:6px}.sw.w{background:#3be37a;color:#111;border-radius:8px}.sw.s{background:var(--pink);color:#fff;border-radius:50%;font-size:13px}
+.tips{margin:14px 0 0;padding-left:20px}
+@media(prefers-reduced-motion:reduce){h1{transform:none}}
+</style></head><body>
+<header class="top"><h1>Aura Farm</h1><p>Farm aura. Dodge the Ls. Beat your friends' scores.</p></header>
+<main class="wrap">
+  <section class="stage" id="stage" aria-label="Game">
+    <canvas id="cv"></canvas>
+    <div class="hud" aria-live="off"><span id="sc">0</span><span id="mx">x1</span><span id="lv">♥♥♥</span></div>
+    <div class="ov" id="ov"></div>
+    <button id="mute" type="button">Sound: on</button>
+  </section>
+  <aside>
+    <div class="card">
+      <h2>Today's leaderboard</h2>
+      <p class="sub" id="dt"></p>
+      <ol id="board"></ol>
+      <label for="paste">Paste your friends' codes</label>
+      <textarea id="paste" placeholder="Paste their whole brag message here: the code inside gets found automatically"></textarea>
+      <div class="row"><button class="btn sm" id="add" type="button">Add to board</button><button class="btn sm ghost" id="clr" type="button">Clear board</button></div>
+      <p class="sub" id="msg" aria-live="polite" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <h2>How to play</h2>
+      <ul class="legend">
+        <li><span class="sw o"></span><span><b>Aura orb</b>: catch it. Every 5 in a row raises your multiplier, up to x10.</span></li>
+        <li><span class="sw L">L</span><span><b>The L</b>: dodge it. Three Ls and you're cooked.</span></li>
+        <li><span class="sw w">W</span><span><b>W shield</b>: blocks your next L for 6 seconds.</span></li>
+        <li><span class="sw s">67</span><span><b>Six seven</b>: rare. Huge bonus, grab it.</span></li>
+      </ul>
+      <ul class="tips">
+        <li>Missing an orb breaks your streak.</li>
+        <li><b>Today's run</b> drops the same pattern for everyone, so it's a fair fight. It changes at midnight.</li>
+        <li>When you finish, copy your brag message and send it to the group chat. Made-up codes get rejected.</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#cv'),cx=cv.getContext('2d'),ov=$('#ov');
+const LW=360,LH=540;
+const store={get(k,d){try{const v=localStorage.getItem('aura.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('aura.'+k,JSON.stringify(v))}catch(e){}}};
+const dayKey=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+const today=()=>dayKey(new Date());
+function hashStr(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const sig=(n,d,s)=>hashStr('no-cap-'+n+'|'+d+'|'+s+'-fr').toString(36).toUpperCase().padStart(4,'0').slice(-4);
+const clean=n=>String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
+let name=clean(store.get('name','')),muted=store.get('muted',false);
+let G=null,mode='daily',running=false,paused=false,last=0,acc=0,scale=1,AC=null;
+
+/* ---------- sound ---------- */
+function sfx(k){if(!AC||muted)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
+const P={orb:[880,1320,.08,'square',.06],combo:[660,1760,.25,'square',.07],six:[330,1320,.45,'sawtooth',.07],boom:[150,38,.5,'sine',.6]}[k];
+o.type=P[3];o.frequency.setValueAtTime(P[0],t);o.frequency.exponentialRampToValueAtTime(P[1],t+P[2]);
+g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+P[2]+.02)}catch(e){}}
+const muteBtn=$('#mute');const showMute=()=>muteBtn.textContent='Sound: '+(muted?'off':'on');showMute();
+muteBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;store.set('muted',muted);showMute()});
+
+/* ---------- game ---------- */
+function newGame(m){mode=m;const seed=m==='daily'?hashStr('aura'+today()):(Math.random()*4294967296)>>>0;
+G={rng:mulberry(seed),date:today(),t:0,spawn:.8,items:[],pops:[],px:LW/2,score:0,combo:0,orbs:0,lives:3,inv:0,shield:0,shake:0,scroll:0,keys:{l:0,r:0},target:null,over:false,overT:0}}
+const mult=g=>Math.min(10,1+Math.floor(g.combo/5));
+function pop(text,x,y,color,size,life=.9){G.pops.push({text,x:Math.max(70,Math.min(LW-70,x)),y,color,size,life,max:life})}
+function spawnOne(g,sp){const r=g.rng(),x=24+g.rng()*(LW-48),lc=Math.min(.55,.28+g.t*.005);
+const type=r<.025?'six':r<.055?'w':r<.055+lc?'L':'orb';
+const n=type==='L'&&g.t>25&&g.rng()<.3?2:1;
+for(let i=0;i<n;i++){const xx=i?Math.max(24,Math.min(LW-24,x+(g.rng()<.5?-70:70))):x;
+g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?16:type==='six'?17:14,rot:0,spin:(g.rng()-.5)*3,dead:0})}}
+function hit(g,it){
+if(it.type==='orb'){g.combo++;g.orbs++;const m=mult(g);g.score+=100*m;pop('+'+100*m,it.x,it.y,'#111',16,.6);
+const ph={5:'W',10:'BIG W',20:'NO CAP',30:'SIGMA',50:'AURA LEGEND',75:'UNREAL',100:'FINAL BOSS'}[g.combo];
+if(ph){pop(ph,LW/2,LH/2-60,'#ff3d7f',34,1.2);sfx('combo')}else sfx('orb')}
+else if(it.type==='six'){g.combo+=3;g.score+=670*mult(g);pop('SIX SEVEN!!',LW/2,LH/2-60,'#ff3d7f',34,1.3);sfx('six')}
+else if(it.type==='w'){g.shield=6;pop('W SHIELD',it.x,it.y,'#0a7a3d',22);sfx('combo')}
+else{if(g.shield>0){g.shield=0;pop('BLOCKED',it.x,it.y,'#0a7a3d',22);sfx('orb');return}
+if(g.inv>0)return;g.lives--;g.combo=0;g.inv=1.2;g.shake=.35;sfx('boom');
+if(g.lives<=0){pop('COOKED',LW/2,LH/2-60,'#e0001b',46,1.4);g.over=true;g.overT=1.2}else pop('-1000 AURA',it.x,it.y-10,'#e0001b',22)}}
+function step(dt){const g=G;
+for(const p of g.pops){p.y-=40*dt;p.life-=dt}g.pops=g.pops.filter(p=>p.life>0);
+if(g.shake>0)g.shake-=dt;
+if(g.over){g.overT-=dt;if(g.overT<=0){running=false;finish()}return}
+g.t+=dt;g.scroll+=dt*(90+g.t*3);g.score+=dt*10;
+const sp=Math.min(150+g.t*7,520);
+g.spawn-=dt;if(g.spawn<=0){g.spawn=Math.max(.26,.85-g.t*.012);spawnOne(g,sp)}
+const v=380,dir=g.keys.r-g.keys.l;
+if(dir)g.px+=dir*v*dt;else if(g.target!=null){const d=g.target-g.px;g.px+=Math.sign(d)*Math.min(Math.abs(d),v*1.7*dt)}
+g.px=Math.max(22,Math.min(LW-22,g.px));
+if(g.inv>0)g.inv-=dt;if(g.shield>0)g.shield-=dt;
+const py=LH-70;
+for(const it of g.items){it.y+=it.vy*dt;it.rot+=dt*it.spin;
+if(!it.dead&&Math.abs(it.x-g.px)<it.r+18&&Math.abs(it.y-py)<it.r+24){it.dead=1;hit(g,it);if(g.over)break}
+if(!it.dead&&it.y>LH+30){it.dead=1;if(it.type==='orb'&&g.combo>0){g.combo=0;pop('streak lost',it.x,LH-60,'#111',14,.8)}}}
+g.items=g.items.filter(i=>!i.dead)}
+function frame(ts){if(!running||paused)return;const dt=Math.min(.1,(ts-last)/1000||0);last=ts;acc+=dt;
+while(acc>=1/60&&running){step(1/60);acc-=1/60}draw();hud();if(running)requestAnimationFrame(frame)}
+
+/* ---------- drawing ---------- */
+const circ=(x,y,r)=>{cx.beginPath();cx.arc(x,y,r,0,Math.PI*2)};
+const rr=(x,y,w,h,r)=>{cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)};
+function label(t,s,c){cx.font=s+'px Bungee, Impact, sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=c;cx.fillText(t,0,2)}
+function drawItem(it){cx.save();cx.translate(it.x,it.y);if(it.type!=='orb')cx.rotate(it.rot*.3);cx.lineWidth=3;cx.strokeStyle='#111';
+if(it.type==='orb'){cx.fillStyle='#ffd21f';circ(0,0,it.r);cx.fill();cx.stroke();cx.fillStyle='#fff';circ(-4,-5,4);cx.fill()}
+else if(it.type==='six'){cx.fillStyle='#ff3d7f';circ(0,0,it.r);cx.fill();cx.stroke();label('67',15,'#fff')}
+else if(it.type==='w'){cx.fillStyle='#3be37a';rr(-16,-16,32,32,8);cx.fill();cx.stroke();label('W',18,'#111')}
+else{cx.fillStyle='#e0001b';rr(-17,-17,34,34,6);cx.fill();cx.stroke();label('L',20,'#fff')}
+cx.restore()}
+function drawBean(x,y,sh){cx.save();cx.translate(x,y);
+if(sh>0){cx.strokeStyle='#3be37a';cx.lineWidth=4;cx.setLineDash([6,5]);circ(0,2,36);cx.stroke();cx.setLineDash([])}
+cx.fillStyle='rgba(0,0,0,.22)';cx.beginPath();cx.ellipse(0,30,22,5,0,0,Math.PI*2);cx.fill();
+cx.fillStyle='#fff';cx.strokeStyle='#111';cx.lineWidth=3;rr(-20,-26,40,54,20);cx.fill();cx.stroke();
+cx.fillStyle='#111';rr(-18,-12,17,10,3);cx.fill();rr(1,-12,17,10,3);cx.fill();cx.fillRect(-18,-12,36,3);
+cx.fillStyle='#fff';cx.fillRect(-14,-9,4,2);cx.fillRect(5,-9,4,2);
+cx.beginPath();cx.moveTo(-6,9);cx.quadraticCurveTo(2,13,9,5);cx.lineWidth=3;cx.stroke();cx.restore()}
+function draw(){const g=G;cx.setTransform(scale,0,0,scale,0,0);
+if(g&&g.shake>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)cx.translate((Math.random()-.5)*8,(Math.random()-.5)*8);
+cx.fillStyle='#38cfff';cx.fillRect(-10,-10,LW+20,LH+20);
+const off=g?g.scroll%60:0;cx.strokeStyle='rgba(255,255,255,.35)';cx.lineWidth=2;cx.beginPath();
+for(let y=-60+off;y<LH;y+=60){cx.moveTo(-10,y);cx.lineTo(LW+10,y)}for(let x=30;x<LW;x+=60){cx.moveTo(x,-10);cx.lineTo(x,LH)}cx.stroke();
+cx.fillStyle='#ff3d7f';cx.fillRect(-10,LH-38,LW+20,50);cx.fillStyle='#111';cx.fillRect(-10,LH-40,LW+20,4);
+if(!g){drawBean(LW/2,LH-70,0);return}
+for(const it of g.items)drawItem(it);
+if(!(g.inv>0&&Math.floor(g.inv*10)%2))drawBean(g.px,LH-70,g.shield);
+cx.textAlign='center';cx.textBaseline='alphabetic';
+for(const p of g.pops){cx.globalAlpha=Math.min(1,p.life/(p.max*.5));cx.font=p.size+'px Bungee, Impact, sans-serif';cx.lineWidth=5;cx.strokeStyle='#fff';cx.strokeText(p.text,p.x,p.y);cx.fillStyle=p.color;cx.fillText(p.text,p.x,p.y)}
+cx.globalAlpha=1}
+function fit(){const r=cv.getBoundingClientRect();if(!r.width)return;const dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);scale=cv.width/LW;draw()}
+const ro=new ResizeObserver(fit);ro.observe(cv);
+function hud(){const g=G;$('#sc').textContent=Math.floor(g.score).toLocaleString();$('#mx').textContent='x'+mult(g);$('#lv').textContent='♥'.repeat(Math.max(0,g.lives))+'♡'.repeat(3-Math.max(0,g.lives))}
+
+/* ---------- screens ---------- */
+const rankOf=s=>s<1000?'NPC energy':s<3000?'Lowkey mid':s<7000?'Kinda based':s<15000?'Certified sigma':s<30000?'Aura legend':'Final boss';
+function showStart(){ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="big title">Aura Farm</p><p>Catch gold orbs. Dodge the Ls.</p>
+<label>Your name<input id="nm" maxlength="10" autocomplete="off" spellcheck="false" placeholder="YOUR NAME" value="${name}"></label>
+<button class="btn" type="button" data-go="daily">Today's run</button><button class="btn ghost" type="button" data-go="endless">Practice</button>
+<p class="tiny">Arrow keys or A / D. On a tablet, drag your finger.</p></div>`}
+function showPause(){ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="big title">Paused</p><button class="btn" type="button" data-resume>Keep farming</button><button class="link" type="button" data-home>Quit to menu</button></div>`}
+let lastBrag='';
+function finish(){const g=G,s=Math.floor(g.score),daily=mode==='daily';
+const key=daily?'best.daily.'+g.date:'best.endless',prev=store.get(key,0),nb=s>prev;if(nb)store.set(key,s);
+const nm=name||'PLAYER';let code='';
+if(daily){code=`${nm}-${g.date}-${s}-${sig(nm,g.date,s)}`;addEntry(nm,g.date,s);renderBoard()}
+lastBrag=daily?`I farmed ${s.toLocaleString()} aura on today's Aura Farm run (${rankOf(s)}). Beat that. Code: ${code}`:`I farmed ${s.toLocaleString()} aura in Aura Farm practice (${rankOf(s)}).`;
+ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="tiny">${daily?"Today's run":'Practice'}</p><p class="big rank">${rankOf(s)}</p><p class="big score">${s.toLocaleString()}</p>
+<p>aura farmed · ${g.orbs} orbs · best ${Math.max(prev,s).toLocaleString()}</p>${nb&&prev>0?'<p class="nb">New personal best</p>':''}
+<button class="btn" type="button" data-go="${mode}">Run it back</button>${daily?'<button class="btn ghost" type="button" id="bragb">Copy brag message</button><textarea id="bt" readonly hidden rows="3"></textarea>':''}
+<button class="link" type="button" data-home>Menu</button></div>`;
+const b=$('#bragb');if(b)b.focus();else ov.querySelector('[data-go]').focus()}
+function start(m){const i=$('#nm');if(i){name=clean(i.value);store.set('name',name)}
+try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
+newGame(m);ov.hidden=true;ov.innerHTML='';running=true;paused=false;acc=0;last=performance.now();hud();requestAnimationFrame(frame)}
+function pause(){if(!running||paused||G.over)return;paused=true;G.keys={l:0,r:0};showPause()}
+function resume(){ov.hidden=true;paused=false;last=performance.now();requestAnimationFrame(frame)}
+ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
+if(t.dataset.go)start(t.dataset.go);else if(t.hasAttribute('data-resume'))resume();else if(t.hasAttribute('data-home')){running=false;paused=false;G=null;draw();showStart()}
+else if(t.id==='bragb'){try{await navigator.clipboard.writeText(lastBrag);t.textContent='Copied! Send it'}catch(err){const ta=$('#bt');ta.hidden=false;ta.value=lastBrag;ta.select();t.textContent='Copy the text below'}}});
+ov.addEventListener('input',e=>{if(e.target.id==='nm'){const c=clean(e.target.value);if(c!==e.target.value)e.target.value=c}});
+ov.addEventListener('keydown',e=>{if(e.target.id==='nm'&&e.key==='Enter')start('daily')});
+
+/* ---------- input ---------- */
+const K={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r'};
+addEventListener('keydown',e=>{if(running&&!paused&&K[e.key]){G.keys[K[e.key]]=1;G.target=null;e.preventDefault()}else if(running&&(e.key==='p'||e.key==='P'||e.key==='Escape')){paused?resume():pause()}});
+addEventListener('keyup',e=>{if(G&&K[e.key])G.keys[K[e.key]]=0});
+const stage=$('#stage');
+const toX=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width*LW};
+stage.addEventListener('pointerdown',e=>{if(!running||paused||!ov.hidden)return;G.target=toX(e);try{stage.setPointerCapture(e.pointerId)}catch(err){}});
+stage.addEventListener('pointermove',e=>{if(running&&G.target!=null)G.target=toX(e)});
+const up=()=>{if(G)G.target=null};stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+
+/* ---------- leaderboard ---------- */
+function addEntry(n,d,s){const b=store.get('board',[]);const f=b.find(x=>x.n===n&&x.d===d);if(f){if(s<=f.s)return false;f.s=s}else b.push({n,d,s});store.set('board',b.slice(-300));return true}
+function renderBoard(){const d=today(),rows=store.get('board',[]).filter(x=>x&&x.d===d).sort((a,b)=>b.s-a.s);
+const dt=new Date();$('#dt').textContent=dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+': same drop pattern for everyone.';
+const ol=$('#board');
+ol.innerHTML=rows.length?rows.map((x,i)=>`<li class="${clean(x.n)===name?'me':''}"><span class="pl">#${i+1}</span><span class="nm">${clean(x.n)}</span><span class="pt">${(+x.s||0).toLocaleString()}</span></li>`).join(''):'<li style="border-style:dashed;background:none;color:inherit;font-weight:400">No scores yet today. Play a run, then paste your friends\' codes here.</li>'}
+$('#add').addEventListener('click',()=>{const txt=$('#paste').value.toUpperCase(),re=/([A-Z0-9]{1,10})-(\d{8})-(\d{1,7})-([A-Z0-9]{4})/g;let m,ok=0,bad=0,old=0;
+while((m=re.exec(txt))){const[,n,d,s,c]=m;if(sig(n,d,+s)!==c){bad++;continue}addEntry(n,d,+s);ok++;if(d!==today())old++}
+const parts=[];if(ok)parts.push(`Added ${ok} score${ok>1?'s':''}.`);if(old)parts.push(`${old} ${old>1?'were':'was'} from another day, so not on today's board.`);if(bad)parts.push(`${bad} fake or mistyped code${bad>1?'s':''} rejected. Nice try.`);if(!ok&&!bad)parts.push('No codes found. Paste the whole brag message.');
+$('#msg').textContent=parts.join(' ');if(ok)$('#paste').value='';renderBoard()});
+$('#clr').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.sure){store.set('board',[]);renderBoard();b.textContent='Clear board';delete b.dataset.sure;$('#msg').textContent='Board cleared.'}else{b.dataset.sure=1;b.textContent='Tap again to clear';setTimeout(()=>{b.textContent='Clear board';delete b.dataset.sure},3000)}});
+
+renderBoard();showStart();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!running)draw()});
+}
+</script>
+</body></html>
