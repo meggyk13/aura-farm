@@ -54,6 +54,11 @@ h1{font-size:clamp(34px,6vw,52px);transform:rotate(-2deg);text-shadow:3px 3px 0 
 .btn.sm{font-size:14px;min-height:44px;padding:6px 12px}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
 .link{background:none;border:0;font:600 15px Rubik,sans-serif;color:#111;text-decoration:underline;min-height:44px;cursor:pointer}
+#tip{position:absolute;left:10px;right:10px;top:38px;background:#fff;color:#111;border:3px solid #111;border-radius:12px;padding:8px 12px 2px;font:600 15px/1.35 Rubik,sans-serif;text-align:center;box-shadow:4px 4px 0 #111;z-index:1}
+#tip b{font-family:Bungee,Impact,sans-serif;font-weight:400;color:#ff3d7f}
+#skip{display:block;margin:2px auto 0;background:none;border:0;text-decoration:underline;font:600 13px Rubik,sans-serif;color:#555;min-height:32px;cursor:pointer}
+.snd{font:16px Bungee,Impact,sans-serif;min-height:48px;border:3px solid #111;border-radius:12px;cursor:pointer;background:#fff;color:#111;box-shadow:3px 3px 0 #111}
+.snd.on{background:#3be37a}
 #fire{position:absolute;right:12px;bottom:48px;width:84px;height:84px;border-radius:50%;border:4px solid #111;background:#ff3d7f;color:#fff;font:20px Bungee,Impact,sans-serif;box-shadow:4px 4px 0 #111;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
 #fire:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #111}
 #mute{position:absolute;left:8px;bottom:4px;font:600 13px Rubik,sans-serif;color:#fff;background:none;border:0;min-height:36px;padding:0 6px;cursor:pointer;text-decoration:underline}
@@ -89,6 +94,7 @@ textarea{min-height:64px;resize:vertical;background:var(--bg);color:var(--ink);b
     <div class="hud" aria-live="off"><span id="sc">0</span><span id="mx">x1</span><span id="lv">♥♥♥</span></div>
     <div class="ov" id="ov"></div>
     <button id="mute" type="button">Sound: on</button>
+    <div id="tip" hidden><span id="tipt"></span><button id="skip" type="button">Skip tutorial</button></div>
     <button id="fire" type="button" hidden aria-label="Fire arrow (hold to keep shooting)">FIRE</button>
   </section>
   <aside>
@@ -167,7 +173,7 @@ const P={orb:[880,1320,.08,'square',.06],combo:[660,1760,.25,'square',.07],leg:[
 o.type=P[3];o.frequency.setValueAtTime(P[0],t);o.frequency.exponentialRampToValueAtTime(P[1],t+P[2]);
 g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+P[2]+.02)}catch(e){}}
 const muteBtn=$('#mute');const showMute=()=>muteBtn.textContent='Sound: '+(muted?'off':'on');showMute();
-muteBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;store.set('muted',muted);showMute()});
+muteBtn.addEventListener('click',e=>{e.stopPropagation();muted=!muted;store.set('muted',muted);showMute();if(!muted){initAudio();sfx('orb')}});
 
 /* ---------- game ---------- */
 function newGame(m){mode=m;const seed=G0seed=m==='daily'?hashStr('aura'+today()):(Math.random()*4294967296)>>>0;
@@ -181,14 +187,42 @@ const n=type==='L'&&g.t>12&&g.rng()<.35?2:1;
 for(let i=0;i<n;i++){const xx=i?Math.max(24,Math.min(LW-24,x+(g.rng()<.5?-70:70))):x;
 g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?16:type==='leg'||type==='rizz'?17:14,rot:0,spin:(g.rng()-.5)*3,dead:0})}}
 function hit(g,it){
-if(it.type==='orb'){g.combo++;g.orbs++;const m=mult(g)*(g.rizz>0?2:1);g.score+=100*m;pop('+'+100*m,it.x,it.y,'#111',16,.6);
+if(it.type==='orb'){if(g.tut){g.tut.got=(g.tut.got||0)+1;setTip(TUT[1](g))}g.combo++;g.orbs++;const m=mult(g)*(g.rizz>0?2:1);g.score+=100*m;pop('+'+100*m,it.x,it.y,'#111',16,.6);
 const ph={5:'W',10:'BIG W',20:'NO CAP',30:'SIGMA',50:'AURA LEGEND',75:'UNREAL',100:'FINAL BOSS'}[g.combo];
 if(ph){pop(ph,LW/2,LH/2-60,'#ff3d7f',34,1.2);sfx('combo')}else sfx('orb')}
 else if(it.type==='leg'){g.combo+=3;g.score+=750*mult(g);pop('WINNER WINNER!!',LW/2,LH/2-60,'#e08a00',28,1.3);sfx('leg')}
 else if(it.type==='rizz'){g.rizz=6;let n=0;for(const o of g.items)if(o.type==='L'&&!o.dead){toOrb(g,o);n++}pop('MAX RIZZ!!',LW/2,LH/2-70,'#ff2f9a',38,1.4);if(n)pop(n+' L'+(n>1?'s':'')+' turned into Ws',LW/2,LH/2-30,'#111',16,1.2);sfx('rizz');setTimeout(()=>sfx('combo'),160)}
 else if(it.type==='w'){g.shield=6;pop('W SHIELD',it.x,it.y,'#0a7a3d',22);sfx('combo')}
 else hurt(g,it.x,it.y)}
-function hurt(g,x,y){if(g.shield>0){g.shield=0;pop('BLOCKED',x,y,'#0a7a3d',22);sfx('orb');return}
+/* ---------- tutorial ---------- */
+const tip=$('#tip'),tipt=$('#tipt');
+function setTip(html){tipt.innerHTML=html;tip.hidden=false}
+const TUT=[
+ g=>'<b>Step 1 of 5</b><br>Move left and right: <b>arrow keys</b> or <b>A / D</b>. On a tablet, drag your finger.',
+ g=>'<b>Step 2 of 5</b><br>Catch 3 gold <b>aura orbs</b>. ('+(g.tut.got||0)+'/3)',
+ g=>'<b>Step 3 of 5</b><br>Dodge the <b>Ls</b>! Let 3 fall past you. ('+(g.tut.dodged||0)+'/3)',
+ g=>'<b>Step 4 of 5</b><br>Grab the green <b>W shield</b>. It blocks your next L.',
+ g=>'<b>Step 5 of 5</b><br>Boss time! Shoot BIG L: hold <b>Space</b> or the <b>FIRE</b> button. In real fights a red dashed line shows where his laser will hit, so move!'];
+const tmk=(type,x,vy)=>({type,x:Math.max(30,Math.min(LW-30,x)),y:-30,vy,r:type==='L'?16:type==='w'?16:14,rot:0,spin:0,dead:0});
+function tutBegin(g){g.tut={stage:0,t:0,moved:0,lx:g.px};g.nextBoss=1e12;setTip(TUT[0](g))}
+function tutNext(g){const u=g.tut;u.stage++;u.waved=0;g.items=[];pop('NICE!',LW/2,LH/2-40,'#0a7a3d',30,1);sfx('combo');
+ if(u.stage>=TUT.length)return tutDone();setTip(TUT[u.stage](g));if(u.stage===4){startBoss(g);g.boss.hp=g.boss.max=3;g.boss.atk=1e9;g.boss.ty=175}}
+function tutStep(g,dt){const u=g.tut;if(!u||g.over)return;u.t+=dt;
+ if(u.stage===0){u.moved+=Math.abs(g.px-u.lx);u.lx=g.px;if(u.moved>260)tutNext(g);return}
+ if(u.stage===4){if(!g.boss)tutNext(g);return}
+ if(g.items.length)return;
+ if(u.stage===1){if((u.got||0)>=3)return tutNext(g);u.n=(u.n||0)+1;g.items.push(tmk('orb',60+(u.n*113)%240,170));return}
+ if(u.stage===2){if(u.waved){if(!u.hitFlag)u.dodged=(u.dodged||0)+1;u.hitFlag=0;setTip(TUT[2](g))}if((u.dodged||0)>=3)return tutNext(g);
+  u.waved=1;g.items.push(tmk('L',g.px,230));return}
+ if(u.stage===3){if(u.blocked)return tutNext(g);
+  if(g.shield>0){g.items.push(tmk('L',g.px,240));setTip('<b>Step 4 of 5</b><br>Shield up! Now let this L hit you. The shield blocks it.')}else g.items.push(tmk('w',g.px,170))}}
+function tutDone(){running=false;store.set('tut',1);tip.hidden=true;fb.hidden=true;G=null;draw();ov.hidden=false;
+ ov.innerHTML=`<div class="pan"><p class="big title">You're ready!</p><p>Now go farm some aura. <b>Today's run</b> is the same for everyone, so you can compare scores with your friends.</p>
+<button class="btn" type="button" data-start>Let's go</button></div>`;ov.querySelector('[data-start]').focus()}
+$('#skip').addEventListener('click',e=>{e.stopPropagation();if(G&&G.tut)tutDone()});
+function hurt(g,x,y){if(g.tut){if(g.shield>0){g.shield=0;g.tut.blocked=1;pop('BLOCKED',x,y,'#0a7a3d',22);sfx('orb');return}
+ g.tut.hitFlag=1;g.shake=.3;sfx('boom');pop('OOF! Try again',x,y-10,'#e0001b',20);return}
+if(g.shield>0){g.shield=0;pop('BLOCKED',x,y,'#0a7a3d',22);sfx('orb');return}
 if(g.inv>0)return;g.lives--;g.combo=0;g.inv=1.2;g.shake=.35;sfx('boom');
 if(g.lives<=0){pop('COOKED',LW/2,LH/2-60,'#e0001b',46,1.4);g.over=true;g.overT=1.2}else pop('-1000 AURA',x,y-10,'#e0001b',22)}
 /* ---------- boss: BIG L ---------- */
@@ -210,7 +244,7 @@ else{const n=angry?4:3;for(let i=0;i<n;i++)g.items.push({type:'L',x:24+b.rng()*(
 b.atk=(angry?1.25:1.75)-Math.min(.5,g.bossN*.15)}
 function bossHit(g){const b=g.boss;b.hp--;b.hits++;b.flash=.12;g.score+=50;
 if(b.hits%4===0)g.items.push({type:'orb',x:b.x,y:b.y+50,vy:170,r:14,rot:0,spin:0,dead:0});
-if(b.hp>0){if(b.hp===Math.floor(b.max/2))pop("HE'S MAD NOW",LW/2,LH/2-60,'#e0001b',26,1.2);return}
+if(b.hp>0){if(b.hp===Math.floor(b.max/2))pop('OH NO HE ANGY',LW/2,LH/2-60,'#e0001b',26,1.3);return}
 const bonus=5000*g.bossN;g.score+=bonus;g.lives=Math.min(3,g.lives+1);b.dying=1.6;g.lasers=[];g.shake=.5;
 for(const o of g.items)if(o.type==='L')toOrb(g,o);
 pop('BOSS DEFEATED!!',LW/2,LH/2-80,'#ff3d7f',30,2);pop('+'+bonus.toLocaleString()+' AURA  +1 HEART',LW/2,LH/2-44,'#111',16,2);sfx('win');setTimeout(()=>sfx('boom'),120)}
@@ -222,9 +256,10 @@ if(g.shake>0)g.shake-=dt;
 if(g.over){g.overT-=dt;if(g.overT<=0){running=false;finish()}return}
 g.t+=dt;g.scroll+=dt*(90+g.t*3);g.score+=dt*10;
 const sp=Math.min(190+g.t*8,560);
-if(!g.boss&&g.warn<=0&&g.score>=g.nextBoss){g.warn=2.2;sfx('charge')}
+if(g.tut)tutStep(g,dt);
+if(!g.tut&&!g.boss&&g.warn<=0&&g.score>=g.nextBoss){g.warn=2.2;sfx('charge')}
 if(g.warn>0){g.warn-=dt;if(g.warn<=0)startBoss(g)}
-if(!g.boss&&g.warn<=0){g.spawn-=dt;if(g.spawn<=0){g.spawn=Math.max(.24,.7-g.t*.012);spawnOne(g,sp)}}
+if(!g.tut&&!g.boss&&g.warn<=0){g.spawn-=dt;if(g.spawn<=0){g.spawn=Math.max(.24,.7-g.t*.012);spawnOne(g,sp)}}
 if(g.cool>0)g.cool-=dt;if(g.firing||g.keys.f)fire(g);
 if(g.boss)bossStep(g,dt);
 for(const a of g.arrows){a.y-=680*dt;const b=g.boss;if(b&&!b.dying&&b.y>=b.ty-5&&Math.abs(a.x-b.x)<48&&Math.abs(a.y-b.y)<50){a.dead=1;bossHit(g)}if(a.y<-30)a.dead=1}
@@ -243,7 +278,7 @@ if(!it.dead&&Math.abs(it.x-g.px)<it.r+18&&Math.abs(it.y-py)<it.r+24){it.dead=1;h
 if(!it.dead&&it.y>LH+30){it.dead=1;if(it.type==='orb'&&g.combo>0){g.combo=0;pop('streak lost',it.x,LH-60,'#111',14,.8)}}}
 g.items=g.items.filter(i=>!i.dead)}
 function frame(ts){if(!running||paused)return;const dt=Math.min(.1,(ts-last)/1000||0);last=ts;acc+=dt;
-while(acc>=1/60&&running){step(1/60);acc-=1/60}draw();hud();if(running)requestAnimationFrame(frame)}
+while(acc>=1/60&&running){step(1/60);acc-=1/60}draw();if(G)hud();if(running)requestAnimationFrame(frame)}
 
 /* ---------- drawing ---------- */
 const circ=(x,y,r)=>{cx.beginPath();cx.arc(x,y,r,0,Math.PI*2)};
@@ -335,7 +370,7 @@ for(const a of g.arrows)drawArrow(a);
 if(rz){cx.fillStyle='rgba(255,255,255,.45)';circ(g.px,LH-70,44+Math.sin(g.t*12)*4);cx.fill()}
 if(!(g.inv>0&&Math.floor(g.inv*10)%2))drawBean(g.px,LH-70,g.shield,g.t);
 for(const l of g.lasers)if(l.warn<=0)drawLaser(l);
-if(g.boss&&!g.boss.dying)drawBossBar(g.boss);
+if(g.boss&&!g.boss.dying&&!g.tut)drawBossBar(g.boss);
 if(g.warn>0&&Math.floor(g.warn*5)%2===0){cx.fillStyle='rgba(224,0,27,.88)';cx.fillRect(-10,LH/2-130,LW+20,64);cx.font='26px Bungee, Impact, sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle='#fff';cx.fillText('WARNING: BOSS',LW/2,LH/2-98)}
 for(const p of g.fx){cx.globalAlpha=Math.max(0,p.life/p.max);if(p.k==='h'){heartAt(p.x,p.y,6)}else{cx.fillStyle='#fff';cx.fillRect(p.x-2.5,p.y-2.5,5,5)}}cx.globalAlpha=1;
 cx.textAlign='center';cx.textBaseline='alphabetic';
@@ -351,6 +386,7 @@ let draft=null;
 function showCreator(){draft=parseLook(look);ov.hidden=false;ov.innerHTML=`<div class="pan cre"><p class="big title" style="font-size:26px">Your character</p>
 <canvas id="pv" width="200" height="200" aria-hidden="true"></canvas>
 ${PARTS.map(([k,lab],i)=>`<div class="opt"><button class="arr" type="button" data-step="${i}" data-d="-1" aria-label="Previous ${lab}">‹</button><div><span class="ol">${lab}</span><b id="o${i}"></b></div><button class="arr" type="button" data-step="${i}" data-d="1" aria-label="Next ${lab}">›</button></div>`).join('')}
+<button class="snd${muted?'':' on'}" type="button" data-snd>${muted?'Sound is OFF: tap to turn on':'Sound is ON: tap to test'}</button>
 <div class="two"><button class="btn ghost sm" type="button" data-rand>Random</button><button class="btn sm" type="button" data-done>Done</button></div></div>`;paintDraft();ov.querySelector('[data-done]').focus()}
 function paintDraft(){PARTS.forEach(([k,,arr],i)=>$('#o'+i).textContent=arr[draft[k]]);
 const p=$('#pv'),x=p.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,200,200);x.scale(2,2);x.translate(50,66);drawChar(x,fmtLook(draft),0)}
@@ -360,7 +396,8 @@ function showStart(){if(store.get('look',null)==null)return showCreator();ov.hid
 <div class="who"><img src="${avatar(look)}" width="64" height="64" alt="Your character"><button class="btn ghost sm" type="button" data-edit>Edit character</button></div>
 <label>Your name<input id="nm" maxlength="10" autocomplete="off" spellcheck="false" placeholder="YOUR NAME" value="${name}"></label><p class="tiny" id="nmerr" hidden style="color:#c0001a;font-weight:800"></p>
 <button class="btn" type="button" data-go="daily">Today's run</button><button class="btn ghost" type="button" data-go="endless">Practice</button>
-<p class="tiny">Arrow keys or A / D. On a tablet, drag your finger.</p></div>`}
+<p class="tiny">Arrow keys or A / D. On a tablet, drag your finger.</p>${muted?'<p class="tiny"><button class="link" type="button" data-sndon>Sound is off: turn it on</button></p>':''}
+<button class="link" type="button" data-tut>Play the tutorial</button></div>`}
 function showPause(){ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="big title">Paused</p><button class="btn" type="button" data-resume>Keep farming</button><button class="link" type="button" data-home>Quit to menu</button></div>`}
 let lastBrag='';
 function finish(){const g=G,s=Math.floor(g.score),daily=mode==='daily';
@@ -377,17 +414,24 @@ ${live?'<p class="tiny" id="sync" aria-live="polite">Posting to your crew board�
 const b=$('#bragb');if(b)b.focus();else ov.querySelector('[data-go]').focus()}
 const setSync=t=>{const e=$('#sync');if(e)e.textContent=t};
 function nameErr(t){const e=$('#nmerr');e.textContent=t;e.hidden=false;$('#nm').focus()}
-function start(m){const i=$('#nm');if(i){const c=clean(i.value);if(c&&!okName(c))return nameErr('Pick a different name.');if(!c&&m==='daily'&&crewOn())return nameErr("Type your name so your crew knows it's you.");name=c;store.set('name',name)}
-try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
-newGame(m);ov.hidden=true;ov.innerHTML='';running=true;paused=false;acc=0;last=performance.now();hud();requestAnimationFrame(frame)}
+function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
+function start(m){const i=$('#nm');if(i&&m!=='tut'){const c=clean(i.value);if(c&&!okName(c))return nameErr('Pick a different name.');if(!c&&m==='daily'&&crewOn())return nameErr("Type your name so your crew knows it's you.");name=c;store.set('name',name)}
+initAudio();
+newGame(m);if(m==='tut')tutBegin(G);else tip.hidden=true;ov.hidden=true;ov.innerHTML='';running=true;paused=false;acc=0;last=performance.now();hud();requestAnimationFrame(frame)}
 function pause(){if(!running||paused||G.over)return;paused=true;G.keys={l:0,r:0};G.firing=false;fb.hidden=true;showPause()}
 function resume(){ov.hidden=true;paused=false;last=performance.now();requestAnimationFrame(frame)}
 ov.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
 if(t.dataset.step){const [k,,arr]=PARTS[+t.dataset.step];draft[k]=(draft[k]+ +t.dataset.d+arr.length)%arr.length;paintDraft();return}
 if(t.hasAttribute('data-rand')){PARTS.forEach(([k,,arr])=>draft[k]=Math.floor(Math.random()*arr.length));paintDraft();return}
-if(t.hasAttribute('data-done')){saveLook();showStart();return}
+if(t.hasAttribute('data-snd')){initAudio();if(t.classList.contains('on')&&!muted){sfx('combo')}else{muted=false;store.set('muted',false);showMute();sfx('combo')}
+ t.classList.add('on');t.textContent='Sound is ON: tap to test';return}
+if(t.hasAttribute('data-done')){const first=!store.get('tut',0);saveLook();if(first)start('tut');else showStart();return}
+if(t.hasAttribute('data-tut')){const i=$('#nm');if(i){name=clean(i.value);store.set('name',name)}start('tut');return}
+if(t.hasAttribute('data-start')){showStart();return}
+if(t.hasAttribute('data-sndon')){muted=false;store.set('muted',false);showMute();initAudio();sfx('combo');t.closest('p').remove();return}
+if(t.hasAttribute('data-sndoff')){muted=true;store.set('muted',true);showMute();t.closest('p').remove();return}
 if(t.hasAttribute('data-edit')){const i=$('#nm');if(i){name=clean(i.value);store.set('name',name)}showCreator();return}
-if(t.dataset.go)start(t.dataset.go);else if(t.hasAttribute('data-resume'))resume();else if(t.hasAttribute('data-home')){fb.hidden=true;running=false;paused=false;G=null;draw();showStart()}
+if(t.dataset.go)start(t.dataset.go);else if(t.hasAttribute('data-resume'))resume();else if(t.hasAttribute('data-home')){fb.hidden=true;tip.hidden=true;running=false;paused=false;G=null;draw();showStart()}
 else if(t.id==='bragb'){try{await navigator.clipboard.writeText(lastBrag);t.textContent='Copied! Send it'}catch(err){const ta=$('#bt');ta.hidden=false;ta.value=lastBrag;ta.select();t.textContent='Copy the text below'}}});
 ov.addEventListener('input',e=>{if(e.target.id==='nm'){const c=clean(e.target.value);if(c!==e.target.value)e.target.value=c}});
 ov.addEventListener('keydown',e=>{if(e.target.id==='nm'&&e.key==='Enter')start('daily')});
@@ -398,7 +442,7 @@ addEventListener('keydown',e=>{if(running&&!paused&&K[e.key]){G.keys[K[e.key]]=1
 addEventListener('keyup',e=>{if(G&&K[e.key])G.keys[K[e.key]]=0});
 const stage=$('#stage');
 const toX=e=>{const r=cv.getBoundingClientRect();return(e.clientX-r.left)/r.width*LW};
-stage.addEventListener('pointerdown',e=>{if(!running||paused||!ov.hidden||e.target.closest('#fire,#mute'))return;G.target=toX(e);try{stage.setPointerCapture(e.pointerId)}catch(err){}});
+stage.addEventListener('pointerdown',e=>{if(!running||paused||!ov.hidden||e.target.closest('#fire,#mute,#tip'))return;G.target=toX(e);try{stage.setPointerCapture(e.pointerId)}catch(err){}});
 stage.addEventListener('pointermove',e=>{if(running&&G.target!=null)G.target=toX(e)});
 const up=()=>{if(G)G.target=null};
 const fb=$('#fire');fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G&&running){G.firing=true;fire(G)}});
