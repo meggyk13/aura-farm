@@ -75,7 +75,7 @@ textarea{min-height:64px;resize:vertical;background:var(--bg);color:var(--ink);b
 .legend{display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .legend li{display:flex;gap:12px;align-items:center}
 .sw{width:36px;height:36px;display:inline-grid;place-items:center;border:3px solid #111;font-family:Bungee,sans-serif;flex:none}
-.sw.o{border-radius:50%;background:#ffd21f}.sw.L{background:#e0001b;color:#fff;border-radius:6px}.sw.w{background:#3be37a;color:#111;border-radius:8px}.sw.s{background:var(--pink);color:#fff;border-radius:50%;font-size:13px}
+.sw.o{border-radius:50%;background:#ffd21f}.sw.L{background:#e0001b;color:#fff;border-radius:6px}.sw.w{background:#3be37a;color:#111;border-radius:8px}.sw.leg{border:0;background:none}
 .tips{margin:14px 0 0;padding-left:20px}
 @media(prefers-reduced-motion:reduce){h1{transform:none}}
 </style></head><body>
@@ -106,7 +106,7 @@ textarea{min-height:64px;resize:vertical;background:var(--bg);color:var(--ink);b
         <li><span class="sw o"></span><span><b>Aura orb</b>: catch it. Every 5 in a row raises your multiplier, up to x10.</span></li>
         <li><span class="sw L">L</span><span><b>The L</b>: dodge it. Three Ls and you're cooked.</span></li>
         <li><span class="sw w">W</span><span><b>W shield</b>: blocks your next L for 6 seconds.</span></li>
-        <li><span class="sw s">67</span><span><b>Six seven</b>: rare. Huge bonus, grab it.</span></li>
+        <li><svg class="sw leg" viewBox="-18 -18 36 36" aria-hidden="true"><path d="M3 3 L11 11" stroke="#111" stroke-width="7" stroke-linecap="round"/><path d="M3 3 L11 11" stroke="#fff6d8" stroke-width="3.5" stroke-linecap="round"/><circle cx="13" cy="9" r="3" fill="#fff6d8" stroke="#111" stroke-width="1.5"/><circle cx="9" cy="13" r="3" fill="#fff6d8" stroke="#111" stroke-width="1.5"/><ellipse cx="-3" cy="-3" rx="11" ry="8.5" transform="rotate(-45 -3 -3)" fill="#ffc21f" stroke="#111" stroke-width="2.5"/><ellipse cx="-6" cy="-6" rx="4" ry="2" transform="rotate(-45 -6 -6)" fill="#fff"/></svg><span><b>Golden chicken leg</b>: rare. Huge bonus, grab it.</span></li>
       </ul>
       <ul class="tips">
         <li>Missing an orb breaks your streak.</li>
@@ -156,7 +156,7 @@ let G=null,mode='daily',running=false,paused=false,last=0,acc=0,scale=1,AC=null;
 
 /* ---------- sound ---------- */
 function sfx(k){if(!AC||muted)return;try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
-const P={orb:[880,1320,.08,'square',.06],combo:[660,1760,.25,'square',.07],six:[330,1320,.45,'sawtooth',.07],boom:[150,38,.5,'sine',.6]}[k];
+const P={orb:[880,1320,.08,'square',.06],combo:[660,1760,.25,'square',.07],leg:[330,1320,.45,'sawtooth',.07],boom:[150,38,.5,'sine',.6]}[k];
 o.type=P[3];o.frequency.setValueAtTime(P[0],t);o.frequency.exponentialRampToValueAtTime(P[1],t+P[2]);
 g.gain.setValueAtTime(P[4],t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+P[2]+.02)}catch(e){}}
 const muteBtn=$('#mute');const showMute=()=>muteBtn.textContent='Sound: '+(muted?'off':'on');showMute();
@@ -168,15 +168,15 @@ G={rng:mulberry(seed),date:today(),t:0,spawn:.8,items:[],pops:[],px:LW/2,score:0
 const mult=g=>Math.min(10,1+Math.floor(g.combo/5));
 function pop(text,x,y,color,size,life=.9){G.pops.push({text,x:Math.max(70,Math.min(LW-70,x)),y,color,size,life,max:life})}
 function spawnOne(g,sp){const r=g.rng(),x=24+g.rng()*(LW-48),lc=Math.min(.55,.28+g.t*.005);
-const type=r<.025?'six':r<.055?'w':r<.055+lc?'L':'orb';
+const type=r<.025?'leg':r<.055?'w':r<.055+lc?'L':'orb';
 const n=type==='L'&&g.t>25&&g.rng()<.3?2:1;
 for(let i=0;i<n;i++){const xx=i?Math.max(24,Math.min(LW-24,x+(g.rng()<.5?-70:70))):x;
-g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?16:type==='six'?17:14,rot:0,spin:(g.rng()-.5)*3,dead:0})}}
+g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?16:type==='leg'?17:14,rot:0,spin:(g.rng()-.5)*3,dead:0})}}
 function hit(g,it){
 if(it.type==='orb'){g.combo++;g.orbs++;const m=mult(g);g.score+=100*m;pop('+'+100*m,it.x,it.y,'#111',16,.6);
 const ph={5:'W',10:'BIG W',20:'NO CAP',30:'SIGMA',50:'AURA LEGEND',75:'UNREAL',100:'FINAL BOSS'}[g.combo];
 if(ph){pop(ph,LW/2,LH/2-60,'#ff3d7f',34,1.2);sfx('combo')}else sfx('orb')}
-else if(it.type==='six'){g.combo+=3;g.score+=670*mult(g);pop('SIX SEVEN!!',LW/2,LH/2-60,'#ff3d7f',34,1.3);sfx('six')}
+else if(it.type==='leg'){g.combo+=3;g.score+=750*mult(g);pop('WINNER WINNER!!',LW/2,LH/2-60,'#e08a00',28,1.3);sfx('leg')}
 else if(it.type==='w'){g.shield=6;pop('W SHIELD',it.x,it.y,'#0a7a3d',22);sfx('combo')}
 else{if(g.shield>0){g.shield=0;pop('BLOCKED',it.x,it.y,'#0a7a3d',22);sfx('orb');return}
 if(g.inv>0)return;g.lives--;g.combo=0;g.inv=1.2;g.shake=.35;sfx('boom');
@@ -206,7 +206,7 @@ const rr=(x,y,w,h,r)=>{cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);el
 function label(t,s,c){cx.font=s+'px Bungee, Impact, sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=c;cx.fillText(t,0,2)}
 function drawItem(it){cx.save();cx.translate(it.x,it.y);if(it.type!=='orb')cx.rotate(it.rot*.3);cx.lineWidth=3;cx.strokeStyle='#111';
 if(it.type==='orb'){cx.fillStyle='#ffd21f';circ(0,0,it.r);cx.fill();cx.stroke();cx.fillStyle='#fff';circ(-4,-5,4);cx.fill()}
-else if(it.type==='six'){cx.fillStyle='#ff3d7f';circ(0,0,it.r);cx.fill();cx.stroke();label('67',15,'#fff')}
+else if(it.type==='leg'){cx.scale(1.35,1.35);const gl=.5+.5*Math.sin(it.y*.08);cx.fillStyle='rgba(255,230,120,'+(.25+.25*gl)+')';circ(0,0,24);cx.fill();cx.lineCap='round';cx.beginPath();cx.moveTo(3,3);cx.lineTo(11,11);cx.lineWidth=8;cx.strokeStyle='#111';cx.stroke();cx.lineWidth=4;cx.strokeStyle='#fff6d8';cx.stroke();cx.lineWidth=2;cx.strokeStyle='#111';cx.fillStyle='#fff6d8';circ(13,9,3.5);cx.fill();cx.stroke();circ(9,13,3.5);cx.fill();cx.stroke();cx.save();cx.translate(-3,-3);cx.rotate(-Math.PI/4);cx.beginPath();cx.ellipse(0,0,12,9,0,0,Math.PI*2);cx.fillStyle='#ffc21f';cx.fill();cx.lineWidth=3;cx.strokeStyle='#111';cx.stroke();cx.beginPath();cx.ellipse(-3,-3,4.5,2,0,0,Math.PI*2);cx.fillStyle='#fff';cx.fill();cx.restore()}
 else if(it.type==='w'){cx.fillStyle='#3be37a';rr(-16,-16,32,32,8);cx.fill();cx.stroke();label('W',18,'#111')}
 else{cx.fillStyle='#e0001b';rr(-17,-17,34,34,6);cx.fill();cx.stroke();label('L',20,'#fff')}
 cx.restore()}
