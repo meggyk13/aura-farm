@@ -119,7 +119,7 @@ const clean=n=>String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
 let name=clean(store.get('name','')),muted=store.get('muted',false);
 
 /* ---------- online crew board (Supabase) ---------- */
-const SB_URL='',SB_KEY='';
+const SB_URL='https://vgyuitaaohtqyklxtzyz.supabase.co',SB_KEY='sb_publishable_IQnCtVLZrIuBQJ29vhfXwA_NOjOnFIl';
 const online=!!(SB_URL&&SB_KEY);
 const cleanCrew=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20);
 let crew=cleanCrew(store.get('crew','')),remote=null,remoteErr='';
