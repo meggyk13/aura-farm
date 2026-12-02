@@ -53,7 +53,9 @@ ol li .nm{flex:1;overflow:hidden;text-overflow:ellipsis}
 ol li .pt{font-variant-numeric:tabular-nums;white-space:nowrap}
 ol li:nth-child(1){background:#ffd21f;color:#111}ol li:nth-child(2){background:#dfe6ee;color:#111}ol li:nth-child(3){background:#f2b37a;color:#111}
 ol li.me .nm::after{content:" (you)";font-weight:400}
-.empty{opacity:.75;font-style:italic;margin:0 0 16px}
+ol li.none{border-style:dashed;background:none!important;color:inherit!important;font-weight:400}
+#crewbar .row{margin:0 0 14px}#crewbar p{margin:0 0 8px}
+#cj{flex:1 1 130px;font:800 16px Rubik,sans-serif;text-transform:uppercase;padding:8px 12px;min-height:44px;border:3px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
 .card label{font-weight:800;font-size:14px}
 textarea{min-height:64px;resize:vertical;background:var(--bg);color:var(--ink);border-color:var(--line)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
@@ -77,10 +79,13 @@ textarea{min-height:64px;resize:vertical;background:var(--bg);color:var(--ink);b
     <div class="card">
       <h2>Today's leaderboard</h2>
       <p class="sub" id="dt"></p>
+      <div id="crewbar" hidden></div>
       <ol id="board"></ol>
+      <div id="pastebox">
       <label for="paste">Paste your friends' codes</label>
       <textarea id="paste" placeholder="Paste their whole brag message here: the code inside gets found automatically"></textarea>
       <div class="row"><button class="btn sm" id="add" type="button">Add to board</button><button class="btn sm ghost" id="clr" type="button">Clear board</button></div>
+      </div>
       <p class="sub" id="msg" aria-live="polite" style="margin-top:10px"></p>
     </div>
     <div class="card">
@@ -112,6 +117,21 @@ function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1
 const sig=(n,d,s)=>hashStr('no-cap-'+n+'|'+d+'|'+s+'-fr').toString(36).toUpperCase().padStart(4,'0').slice(-4);
 const clean=n=>String(n||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,10);
 let name=clean(store.get('name','')),muted=store.get('muted',false);
+
+/* ---------- online crew board (Supabase) ---------- */
+const SB_URL='',SB_KEY='';
+const online=!!(SB_URL&&SB_KEY);
+const cleanCrew=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20);
+let crew=cleanCrew(store.get('crew','')),remote=null,remoteErr='';
+{const q=cleanCrew(new URLSearchParams(location.search).get('crew'));if(q.length>=4){crew=q;store.set('crew',q);try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+const crewOn=()=>online&&crew.length>=4;
+const inviteLink=()=>location.origin+location.pathname+'?crew='+crew;
+async function rpc(fn,body){const h={'Content-Type':'application/json',apikey:SB_KEY};if(SB_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SB_KEY;
+const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();return t?JSON.parse(t):null}
+async function pull(){if(!crewOn())return;try{const rows=await rpc('get_board',{p_crew:crew,p_day:today()});remote=(rows||[]).map(x=>({n:x.name,s:x.score}));remoteErr=''}catch(e){remoteErr="Couldn't reach the crew board. Check your internet."}renderBoard()}
+const push=(n,d,s)=>crewOn()?rpc('submit_score',{p_crew:crew,p_name:n,p_day:d,p_score:s}):Promise.resolve();
+const BAD=/FUCK|SHIT|BITCH|CUNT|NIGG|FAGG|PORN|SLUT|WHORE|RAPE|NAZI|HITLER|PENIS|VAGIN|PUSSY|DICK|COCK|BOOB/,BADX=new Set(['ASS','TIT','TITS','SEX','CUM','HOE','FAG','KKK','GAY']);
+const okName=n=>!BAD.test(n)&&!BADX.has(n);
 let G=null,mode='daily',running=false,paused=false,last=0,acc=0,scale=1,AC=null;
 
 /* ---------- sound ---------- */
@@ -196,7 +216,7 @@ function hud(){const g=G;$('#sc').textContent=Math.floor(g.score).toLocaleString
 /* ---------- screens ---------- */
 const rankOf=s=>s<1000?'NPC energy':s<3000?'Lowkey mid':s<7000?'Kinda based':s<15000?'Certified sigma':s<30000?'Aura legend':'Final boss';
 function showStart(){ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="big title">Aura Farm</p><p>Catch gold orbs. Dodge the Ls.</p>
-<label>Your name<input id="nm" maxlength="10" autocomplete="off" spellcheck="false" placeholder="YOUR NAME" value="${name}"></label>
+<label>Your name<input id="nm" maxlength="10" autocomplete="off" spellcheck="false" placeholder="YOUR NAME" value="${name}"></label><p class="tiny" id="nmerr" hidden style="color:#c0001a;font-weight:800"></p>
 <button class="btn" type="button" data-go="daily">Today's run</button><button class="btn ghost" type="button" data-go="endless">Practice</button>
 <p class="tiny">Arrow keys or A / D. On a tablet, drag your finger.</p></div>`}
 function showPause(){ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="big title">Paused</p><button class="btn" type="button" data-resume>Keep farming</button><button class="link" type="button" data-home>Quit to menu</button></div>`}
@@ -204,14 +224,18 @@ let lastBrag='';
 function finish(){const g=G,s=Math.floor(g.score),daily=mode==='daily';
 const key=daily?'best.daily.'+g.date:'best.endless',prev=store.get(key,0),nb=s>prev;if(nb)store.set(key,s);
 const nm=name||'PLAYER';let code='';
+const live=daily&&crewOn();
 if(daily){code=`${nm}-${g.date}-${s}-${sig(nm,g.date,s)}`;addEntry(nm,g.date,s);renderBoard()}
-lastBrag=daily?`I farmed ${s.toLocaleString()} aura on today's Aura Farm run (${rankOf(s)}). Beat that. Code: ${code}`:`I farmed ${s.toLocaleString()} aura in Aura Farm practice (${rankOf(s)}).`;
+if(live)push(nm,g.date,s).then(()=>{setSync('Posted to crew '+crew+'.');pull()}).catch(()=>setSync("Couldn't post right now. Your best is saved on this device."));
+lastBrag=!daily?`I farmed ${s.toLocaleString()} aura in Aura Farm practice (${rankOf(s)}).`:live?`I farmed ${s.toLocaleString()} aura on today's Aura Farm run (${rankOf(s)}). Beat that: ${inviteLink()}`:`I farmed ${s.toLocaleString()} aura on today's Aura Farm run (${rankOf(s)}). Beat that. Code: ${code}`;
 ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="tiny">${daily?"Today's run":'Practice'}</p><p class="big rank">${rankOf(s)}</p><p class="big score">${s.toLocaleString()}</p>
 <p>aura farmed · ${g.orbs} orbs · best ${Math.max(prev,s).toLocaleString()}</p>${nb&&prev>0?'<p class="nb">New personal best</p>':''}
-<button class="btn" type="button" data-go="${mode}">Run it back</button>${daily?'<button class="btn ghost" type="button" id="bragb">Copy brag message</button><textarea id="bt" readonly hidden rows="3"></textarea>':''}
+${live?'<p class="tiny" id="sync" aria-live="polite">Posting to your crew board…</p>':''}<button class="btn" type="button" data-go="${mode}">Run it back</button>${daily?'<button class="btn ghost" type="button" id="bragb">Copy brag message</button><textarea id="bt" readonly hidden rows="3"></textarea>':''}
 <button class="link" type="button" data-home>Menu</button></div>`;
 const b=$('#bragb');if(b)b.focus();else ov.querySelector('[data-go]').focus()}
-function start(m){const i=$('#nm');if(i){name=clean(i.value);store.set('name',name)}
+const setSync=t=>{const e=$('#sync');if(e)e.textContent=t};
+function nameErr(t){const e=$('#nmerr');e.textContent=t;e.hidden=false;$('#nm').focus()}
+function start(m){const i=$('#nm');if(i){const c=clean(i.value);if(c&&!okName(c))return nameErr('Pick a different name.');if(!c&&m==='daily'&&crewOn())return nameErr("Type your name so your crew knows it's you.");name=c;store.set('name',name)}
 try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}
 newGame(m);ov.hidden=true;ov.innerHTML='';running=true;paused=false;acc=0;last=performance.now();hud();requestAnimationFrame(frame)}
 function pause(){if(!running||paused||G.over)return;paused=true;G.keys={l:0,r:0};showPause()}
@@ -235,17 +259,33 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 /* ---------- leaderboard ---------- */
 function addEntry(n,d,s){const b=store.get('board',[]);const f=b.find(x=>x.n===n&&x.d===d);if(f){if(s<=f.s)return false;f.s=s}else b.push({n,d,s});store.set('board',b.slice(-300));return true}
-function renderBoard(){const d=today(),rows=store.get('board',[]).filter(x=>x&&x.d===d).sort((a,b)=>b.s-a.s);
-const dt=new Date();$('#dt').textContent=dt.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+': same drop pattern for everyone.';
-const ol=$('#board');
-ol.innerHTML=rows.length?rows.map((x,i)=>`<li class="${clean(x.n)===name?'me':''}"><span class="pl">#${i+1}</span><span class="nm">${clean(x.n)}</span><span class="pt">${(+x.s||0).toLocaleString()}</span></li>`).join(''):'<li style="border-style:dashed;background:none;color:inherit;font-weight:400">No scores yet today. Play a run, then paste your friends\' codes here.</li>'}
+function renderBoard(){const d=today(),on=crewOn(),ol=$('#board');
+$('#dt').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})+': same drop pattern for everyone.';
+$('#pastebox').hidden=on;
+if(on&&!remote){ol.innerHTML=`<li class="none">${remoteErr?"Couldn't reach the crew board. Check your internet.":'Loading crew board…'}</li>`;return}
+const rows=on?remote:store.get('board',[]).filter(x=>x&&x.d===d).sort((a,b)=>b.s-a.s);
+ol.innerHTML=rows.length?rows.map((x,i)=>`<li class="${clean(x.n)===name?'me':''}"><span class="pl">#${i+1}</span><span class="nm">${clean(x.n)}</span><span class="pt">${(+x.s||0).toLocaleString()}</span></li>`).join(''):`<li class="none">${on?'No scores yet today. Be the first!':"No scores yet today. Play a run, then paste your friends' codes here."}</li>`;
+if(on&&remoteErr)$('#msg').textContent=remoteErr}
+function renderCrew(){const el=$('#crewbar');el.hidden=!online;if(!online)return;
+el.innerHTML=crewOn()?`<p class="sub">Crew <b>${crew}</b>: scores post by themselves.</p><div class="row"><button class="btn sm" type="button" data-c="invite">Copy invite link</button><button class="btn sm ghost" type="button" data-c="refresh">Refresh</button><button class="btn sm ghost" type="button" data-c="leave">Leave crew</button></div>`
+:`<p class="sub">Get a crew board that updates by itself. Start one and send the invite link to your friends, or join with their crew code.</p><div class="row"><button class="btn sm" type="button" data-c="new">Start a crew</button><input id="cj" maxlength="20" placeholder="Crew code" aria-label="Crew code" autocomplete="off" spellcheck="false"><button class="btn sm ghost" type="button" data-c="join">Join</button></div>`}
+function setCrew(c){crew=c;store.set('crew',c);remote=null;remoteErr='';renderCrew();renderBoard();if(!crewOn())return;
+const b=store.get('best.daily.'+today(),0);(b&&name?push(name,today(),b):Promise.resolve()).catch(()=>{}).then(pull)}
+$('#crewbar').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const c=b.dataset.c,msg=$('#msg');
+if(c==='new'){const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(const x of crypto.getRandomValues(new Uint32Array(8)))s+=a[x%a.length];setCrew(s);msg.textContent='Crew started. Copy the invite link and send it to your friends.'}
+else if(c==='join'){const v=cleanCrew($('#cj').value);if(v.length<4){msg.textContent='Crew codes are at least 4 letters or numbers.';return}setCrew(v);msg.textContent='Joined crew '+v+'.'}
+else if(c==='leave'){if(b.dataset.sure){setCrew('');msg.textContent='Left the crew.'}else{b.dataset.sure=1;b.textContent='Tap again to leave';setTimeout(()=>{if(b.isConnected){b.textContent='Leave crew';delete b.dataset.sure}},3000)}}
+else if(c==='refresh'){msg.textContent='';await pull()}
+else if(c==='invite'){const t=inviteLink();try{await navigator.clipboard.writeText(t);b.textContent='Copied!'}catch(err){msg.textContent='Invite link: '+t}}});
+$('#crewbar').addEventListener('keydown',e=>{if(e.target.id==='cj'&&e.key==='Enter')$('[data-c=join]').click()});
+setInterval(()=>{if(crewOn()&&!running&&!document.hidden)pull()},30000);
 $('#add').addEventListener('click',()=>{const txt=$('#paste').value.toUpperCase(),re=/([A-Z0-9]{1,10})-(\d{8})-(\d{1,7})-([A-Z0-9]{4})/g;let m,ok=0,bad=0,old=0;
 while((m=re.exec(txt))){const[,n,d,s,c]=m;if(sig(n,d,+s)!==c){bad++;continue}addEntry(n,d,+s);ok++;if(d!==today())old++}
 const parts=[];if(ok)parts.push(`Added ${ok} score${ok>1?'s':''}.`);if(old)parts.push(`${old} ${old>1?'were':'was'} from another day, so not on today's board.`);if(bad)parts.push(`${bad} fake or mistyped code${bad>1?'s':''} rejected. Nice try.`);if(!ok&&!bad)parts.push('No codes found. Paste the whole brag message.');
 $('#msg').textContent=parts.join(' ');if(ok)$('#paste').value='';renderBoard()});
 $('#clr').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.sure){store.set('board',[]);renderBoard();b.textContent='Clear board';delete b.dataset.sure;$('#msg').textContent='Board cleared.'}else{b.dataset.sure=1;b.textContent='Tap again to clear';setTimeout(()=>{b.textContent='Clear board';delete b.dataset.sure},3000)}});
 
-renderBoard();showStart();
+renderCrew();renderBoard();pull();showStart();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(!running)draw()});
 }
 </script>
