@@ -191,7 +191,7 @@ if(g.inv>0)return;g.lives--;g.combo=0;g.inv=1.2;g.shake=.35;sfx('boom');
 if(g.lives<=0){pop('COOKED',LW/2,LH/2-60,'#e0001b',46,1.4);g.over=true;g.overT=1.2}else pop('-1000 AURA',x,y-10,'#e0001b',22)}
 /* ---------- boss: BIG L ---------- */
 function startBoss(g){g.bossN++;const hp=7+g.bossN*5;g.rizz=0;
-g.boss={hp,max:hp,x:LW/2,y:-70,ty:132,dir:1,atk:1.6,flash:0,dying:0,hits:0,rng:mulberry((G0seed+g.bossN*7919)>>>0)};
+g.boss={hp,max:hp,x:LW/2,y:-70,ty:132,dir:1,atk:2.2,flash:0,dying:0,hits:0,rng:mulberry((G0seed+g.bossN*7919)>>>0)};
 pop('BIG L HAS ARRIVED',LW/2,LH/2-70,'#e0001b',24,1.6);pop('Shoot: SPACE or FIRE',LW/2,LH/2-36,'#111',16,2.2)}
 function fire(g){const b=g.boss;if(!b||b.dying||b.y<b.ty||g.cool>0)return;g.cool=.26;g.arrows.push({x:g.px+18,y:LH-104});sfx('pew')}
 function bossStep(g,dt){const b=g.boss;
@@ -201,11 +201,11 @@ if(b.dying>0){b.dying-=dt;if(Math.random()<dt*30)g.fx.push({x:b.x+(Math.random()
 if(b.y<b.ty){b.y=Math.min(b.ty,b.y+dt*90);return}
 const angry=b.hp<=b.max/2;
 b.x+=b.dir*(70+(angry?55:0)+g.bossN*12)*dt;if(b.x<64||b.x>LW-64){b.dir*=-1;b.x=Math.max(64,Math.min(LW-64,b.x))}
-b.atk-=dt;if(b.atk>0)return;
-if(b.rng()<.68){const xs=[g.px];if(angry)xs.push(30+b.rng()*(LW-60));
- for(const x of xs)g.lasers.push({x,warn:Math.max(.55,.95-g.bossN*.08),fire:.45,w:28,hit:0});sfx('charge')}
+if(g.lasers.length)return;b.atk-=dt;if(b.atk>0)return;
+if(b.rng()<.6){const xs=[g.px];if(angry)xs.push(30+b.rng()*(LW-60));
+ for(const x of xs)g.lasers.push({x,warn:Math.max(.8,1.3-g.bossN*.1),fire:.45,w:28,hit:0});sfx('charge')}
 else{const n=angry?4:3;for(let i=0;i<n;i++)g.items.push({type:'L',x:24+b.rng()*(LW-48),y:b.y+40,vy:190+b.rng()*90,r:16,rot:0,spin:(b.rng()-.5)*3,dead:0});pop('TAKE THE L!',b.x,b.y+70,'#e0001b',18,1)}
-b.atk=(angry?1.15:1.7)-Math.min(.45,g.bossN*.12)}
+b.atk=(angry?1.25:1.75)-Math.min(.5,g.bossN*.15)}
 function bossHit(g){const b=g.boss;b.hp--;b.hits++;b.flash=.12;g.score+=50;
 if(b.hits%4===0)g.items.push({type:'orb',x:b.x,y:b.y+50,vy:170,r:14,rot:0,spin:0,dead:0});
 if(b.hp>0){if(b.hp===Math.floor(b.max/2))pop("HE'S MAD NOW",LW/2,LH/2-60,'#e0001b',26,1.2);return}
