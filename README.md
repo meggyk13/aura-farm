@@ -1,0 +1,47 @@
+# Aura Farm
+
+Farm aura. Dodge the Ls. Beat your friends' scores.
+
+**Play:** https://meggyk13.github.io/aura-farm/
+
+A single-page browser game: catch gold aura orbs, dodge falling Ls, survive Ohio Mode and beat two bosses (BIG L and MEGA CHONK) with a bow and arrow. Today's run drops the same pattern for everyone, so friends can compare scores on a shared crew leaderboard.
+
+## Features
+
+- **Daily run** with a twist on most days (Big L Day, Chicken Day, Zoomies Day, Rizz Day, Ohio Day, Tiny Day); about one day in three is a regular day.
+- **Practice mode** with a random pattern.
+- **Character creator** with colours, hats, extras and faces, plus three unlockables (Boss crown, Chonk horns, Aura glow).
+- **Bosses:** BIG L (eye lasers, thrown Ls) and MEGA CHONK (TNT, body slam shockwave). They take turns, getting tougher each time.
+- **Crew leaderboards:** private boards reached by invite link or crew code, with each player's character, an All runs view, and a Reigning Sigma crown for yesterday's #1.
+- **Tutorial** on first visit; chiptune music and sound effects made in the browser (no audio files).
+
+## Controls
+
+- **Keyboard:** arrow keys or A / D to move; hold Space, W or up arrow to shoot in boss fights; P or Escape to pause.
+- **Touch:** drag to move; keep a finger on the screen to shoot in boss fights.
+
+## How it's built
+
+Everything is in `index.html`: plain HTML, CSS and JavaScript drawing on a canvas, with no build step and no libraries. Fonts come from Google Fonts. GitHub Pages serves the file straight from `main`.
+
+Settings, characters, personal bests and unlocks are saved in the browser's local storage on each device.
+
+## Crew leaderboard backend (Supabase)
+
+Crew boards use a free [Supabase](https://supabase.com) project. The game only uses the project's **publishable** key, which is safe to put in a web page: the tables are locked, and the game can only call the functions below.
+
+To set up a new project, run these scripts in order in Supabase's **SQL Editor**:
+
+1. `supabase-setup.sql`: scores table, `submit_score` and `get_board`.
+2. `supabase-characters.sql`: stores each player's character with their score.
+3. `supabase-runs.sql`: keeps every run for the All runs view (`log_run`, `get_runs`).
+
+Then put the project URL and publishable key in `SB_URL` and `SB_KEY` near the top of the script in `index.html`. Without them, the game still works with a local leaderboard where friends paste each other's score codes.
+
+Free Supabase projects pause after about a week with no visits; restore the project from the Supabase dashboard if the crew board stops loading.
+
+## Making changes
+
+- **New hats, extras, faces or colours:** add them to the end of `HATS`, `EXTRAS`, `FACES` or `COLORS` and draw them in `drawChar`. Never reorder or remove existing ones, because characters are saved by position. Each list can hold up to 10 items.
+- **Difficulty:** fall speed and spawn rate are set in `step` (`sp` and `g.spawn`); boss health is in `startBoss`.
+- **Daily twists:** edit `MODS`; the share of regular days is set by how many `REGULAR` entries are in `modFor`.
