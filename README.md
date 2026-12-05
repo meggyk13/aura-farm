@@ -10,7 +10,7 @@ A single-page browser game: catch gold aura orbs, dodge falling Ls, survive Ohio
 
 - **Daily run** with two twist days each week (Big L Day, Chicken Day, Zoomies Day, Rizz Day, Ohio Day, Tiny Day), Monday to Sunday; regular days the rest of the time.
 - **Practice mode** with a random pattern.
-- **Character creator** with colours, hats, extras and faces, plus three unlockables (Boss crown, Chonk horns, Aura glow).
+- **Character creator** with tabs (Colour, Face, Hat, Extra, Hold) and a grid of previews: 15 colours (including Rainbow and Galaxy), 18 hats, 13 extras, 10 faces and 7 things to hold, plus three unlockables (Boss crown, Chonk horns, Aura glow).
 - **Bosses:** BIG L (eye lasers, thrown Ls) and MEGA CHONK (TNT, body slam shockwave). They take turns, getting tougher each time.
 - **Shared daily leaderboard:** everyone who types a name and plays Today's run goes on the same board automatically (no codes or invite links), with each player's character, an All runs view, and a Reigning Sigma crown for yesterday's #1. Until Dec 2026 there were private crew boards; the game now always uses the crew `EVERYONE`.
 - **Tutorial** on first visit; chiptune music and sound effects made in the browser (no audio files).
@@ -49,6 +49,6 @@ Free Supabase projects pause after about a week with no visits; restore the proj
 
 ## Making changes
 
-- **New hats, extras, faces or colours:** add them to the end of `HATS`, `EXTRAS`, `FACES` or `COLORS` and draw them in `drawChar`. Never reorder or remove existing ones, because characters are saved by position. Each list can hold up to 10 items.
+- **New hats, extras, faces, colours or held items:** add them to the end of `HATS`, `EXTRAS`, `FACES`, `COLORS` or `HOLDS` and draw them in `drawChar`. Never reorder or remove existing ones, because characters are saved by position (one character per part, 0-9 then A-Z, so each list can hold up to 36 items).
 - **Difficulty:** fall speed and spawn rate are set in `step` (`sp` and `g.spawn`); boss health is in `startBoss`.
 - **Daily twists:** edit `MODS`; which days get a twist is set in `twistDays` and `modFor` (two a week since 6 Dec 2026; earlier days keep their old rules so past boards still match). L walls are in `spawnOne`.

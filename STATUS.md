@@ -17,6 +17,7 @@ Playable daily game with twists, two bosses, character creator and one shared da
 - Feedback after the kids play.
 
 ## Recently done
+- 5 Dec 2026: character creator redone with tabs and a grid of previews. New: 7 colours (incl. Rainbow, Galaxy), 8 hats, 5 extras, 5 faces, and a new Hold part (ice cream, controller, balloon, phone, trophy, rubber duck). Looks are now one letter or digit per part; `supabase-names.sql` widens the board to accept them. Until it's run, the board gets the nearest old-style look.
 - 5 Dec 2026: name protection (device key; first device to post a name owns it; `players` table to free or block names), score cap 300,000, name filter catches number swaps and no longer blocks "GAY". Rare falling hearts (only while missing one, about every 40–60 s) give a heart back; from 6 Dec in Today's run.
 - 5 Dec 2026: review fixes. Pause button on screen (for tablets and phones), getting hit says "-1 HEART" (no aura was ever taken), Rizz says Ls "turned into orbs", catching a random object can trigger the streak shout, removed the old paste-codes box and brag codes.
 - 5 Dec 2026: random oddities (rubber duck, toaster, sock, pizza, banana, fish, toilet, traffic cone) fall about every 20–30 s, each tilted at a random angle. Catching one is worth double an orb and counts toward the streak; missing one doesn't break it. In Today's run they start 6 Dec, so today's pattern stays fair.

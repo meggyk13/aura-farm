@@ -1,4 +1,4 @@
--- Aura Farm update: protect names, cap scores, let Meg block a name.
+-- Aura Farm update: protect names, cap scores, let Meg block a name, allow more character options.
 -- Run once, after the earlier scripts: SQL Editor > New query > paste > Run.
 --
 -- Each device makes a secret key and sends it with every score. The first
@@ -24,6 +24,12 @@ alter table public.scores drop constraint if exists scores_score_check;
 alter table public.scores add constraint scores_score_check check (score between 0 and 300000);
 alter table public.runs drop constraint if exists runs_score_check;
 alter table public.runs add constraint runs_score_check check (score between 0 and 300000);
+
+-- Characters now have more options: one letter or digit per part, 4 to 8 parts (old 4-digit looks still fit).
+alter table public.scores drop constraint if exists scores_look_check;
+alter table public.scores add constraint scores_look_check check (look ~ '^[0-9A-Z]{4,8}$');
+alter table public.runs drop constraint if exists runs_look_check;
+alter table public.runs add constraint runs_look_check check (look ~ '^[0-9A-Z]{4,8}$');
 
 -- Internal: claim the name for this key, or refuse. Not callable by the game directly.
 create or replace function public.own_name(p_name text, p_key text)
