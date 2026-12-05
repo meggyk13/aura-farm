@@ -35,8 +35,15 @@ To set up a new project, run these scripts in order in Supabase's **SQL Editor**
 1. `supabase-setup.sql`: scores table, `submit_score` and `get_board`.
 2. `supabase-characters.sql`: stores each player's character with their score.
 3. `supabase-runs.sql`: keeps every run for the All runs view (`log_run`, `get_runs`).
+4. `supabase-names.sql`: protects names. Each device keeps a secret key, and the first device to post a name owns it. Also caps scores at 300,000 and lets you block a name. Until it's run, the game falls back to the older functions, so it works either way.
 
-Then put the project URL and publishable key in `SB_URL` and `SB_KEY` near the top of the script in `index.html`. Without them, the game still works with a local leaderboard where friends paste each other's score codes.
+Then put the project URL and publishable key in `SB_URL` and `SB_KEY` near the top of the script in `index.html`.
+
+**Looking after the board** (Supabase dashboard, **Table Editor**):
+
+- **Free a name** (a kid got a new tablet): in `players`, delete that name's row.
+- **Block a name:** in `players`, tick `blocked` on that row. It disappears from the board and can't post.
+- **Remove a bad score:** delete the row from `scores` (and from `runs` for the All runs view).
 
 Free Supabase projects pause after about a week with no visits; restore the project from the Supabase dashboard if the board stops loading.
 

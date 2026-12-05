@@ -161,6 +161,7 @@ ol li.none{border-style:dashed;background:none!important;color:inherit!important
         <li><b>Unlockables:</b> beat BIG L for the Boss crown, beat MEGA CHONK for Chonk horns, and score 50,000 in one run for Aura glow.</li>
         <li><b>Reigning Sigma:</b> whoever is #1 on the board at midnight gets a crown next to their name all the next day.</li>
         <li><b>Sound:</b> turn on sound for music and effects. The <b>Sound</b> and <b>Music</b> switches are at the bottom of the game.</li>
+        <li><b>Hearts:</b> lost a heart? Every so often a glowing heart falls. Catch it to get one back.</li>
         <li><b>Random stuff:</b> every so often something that is definitely not an orb falls. Catch it anyway for double points.</li>
         <li>Missing an orb breaks your streak.</li>
         <li><b>Today's run</b> drops the same pattern for everyone, so it's a fair fight. It changes at midnight.</li>
@@ -202,15 +203,26 @@ if(new URLSearchParams(location.search).has('crew')){try{history.replaceState(nu
 const crewOn=()=>online;
 const inviteLink=()=>location.origin+location.pathname;
 async function rpc(fn,body){const h={'Content-Type':'application/json',apikey:SB_KEY};if(SB_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SB_KEY;
-const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();return t?JSON.parse(t):null}
+const r=await fetch(SB_URL.replace(/\/$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body)});const t=await r.text();
+if(!r.ok){const e=new Error(/name taken|name blocked/.exec(t)?.[0]||'HTTP '+r.status);e.status=r.status;throw e}return t?JSON.parse(t):null}
+// Each device keeps a secret key; the first device to post a name owns it (see supabase-names.sql).
+const devKey=store.get('key','')||(()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(const x of crypto.getRandomValues(new Uint32Array(24)))s+=a[x%a.length];store.set('key',s);return s})();
+// Until supabase-names.sql has been run, the keyed functions don't exist yet (404), so fall back to the old ones.
+const keyed=(fn,args,old)=>rpc(fn,{...args,p_key:devKey}).catch(e=>{if(e.status!==404)throw e;return old()});
+const nameMsg=e=>e&&e.message==='name blocked'?"That name can't be used. Pick a different one.":'That name belongs to someone else. Try adding a number, like '+(name||'SAM').slice(0,9)+'2.';
+let nameChecked='';
+const checkName=n=>Promise.race([rpc('name_ok',{p_name:n,p_key:devKey}),new Promise(r=>setTimeout(()=>r(true),3000))]).catch(()=>true);
 const dayBefore=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
 let champ=null,champKey='';
 async function pullChamp(){const k=crew+'|'+dayBefore();if(champKey===k)return;try{const rows=await rpc('get_board',{p_crew:crew,p_day:dayBefore()});champ=rows&&rows[0]?clean(rows[0].name):'';champKey=k;renderChamp();renderBoard()}catch(e){}}
 function renderChamp(){const el=$('#champ');if(!crewOn()||!champ){el.hidden=true;return}el.hidden=false;el.innerHTML='<span class="crownic"></span>Reigning Sigma: <b>'+champ+'</b> (yesterday\'s #1)'}
 async function pull(){if(crewOn())pullChamp();if(boardView==='all')return pullRuns();if(!crewOn())return;try{const rows=await rpc('get_board',{p_crew:crew,p_day:today()});remote=(rows||[]).map(x=>({n:x.name,s:x.score,l:x.look}));remoteErr=''}catch(e){remoteErr="Couldn't reach the board. Check your internet."}renderBoard()}
-const push=(n,d,s)=>!crewOn()?Promise.resolve():rpc('submit_score',{p_crew:crew,p_name:n,p_day:d,p_score:s,p_look:look}).catch(()=>rpc('submit_score',{p_crew:crew,p_name:n,p_day:d,p_score:s}));
-const BAD=/FUCK|SHIT|BITCH|CUNT|NIGG|FAGG|PORN|SLUT|WHORE|RAPE|NAZI|HITLER|PENIS|VAGIN|PUSSY|DICK|COCK|BOOB/,BADX=new Set(['ASS','TIT','TITS','SEX','CUM','HOE','FAG','KKK','GAY']);
-const okName=n=>!BAD.test(n)&&!BADX.has(n);
+const push=(n,d,s)=>{if(!crewOn())return Promise.resolve();const a={p_crew:crew,p_name:n,p_day:d,p_score:s,p_look:look};return keyed('submit_score',a,()=>rpc('submit_score',a))};
+const logRun=(n,d,s)=>{const a={p_crew:crew,p_name:n,p_day:d,p_score:s,p_look:look};return keyed('log_run',a,()=>rpc('log_run',a))};
+const BAD=/FUCK|FUK|FCK|SHIT|BITCH|CUNT|NIGG|FAGG|PORN|SLUT|WHORE|RAPE|NAZI|HITLER|PENIS|VAGIN|PUSSY|DICK|COCK|BOOB|ASSHOLE|BUTTHOLE/,BADX=new Set(['ASS','TIT','TITS','SEX','CUM','HOE','FAG','KKK']);
+// Also check with number swaps undone (B00B, SH1T, 455 and so on).
+const unswap=n=>n.replace(/[0134578$9]/g,c=>({0:'O',1:'I',3:'E',4:'A',5:'S',7:'T',8:'B',9:'G',$:'S'})[c]);
+const okName=n=>![n,unswap(n),unswap(n).replace(/I/g,'L')].some(x=>BAD.test(x)||BADX.has(x));
 let G0seed=0,G=null,mode='daily',running=false,paused=false,last=0,acc=0,scale=1,AC=null;
 
 /* ---------- sound ---------- */
@@ -300,10 +312,12 @@ const md=g.mod&&g.mod.id,pl=md==='chicken'?.08:.025,pr=pl+(md==='rizz'?.06:.015)
 let type=r<pl?'leg':r<pr?'rizz':r<pw?'w':r<pw+lc?'L':'orb',k=0;
 // Random oddities: the top 1.5% of orb rolls become something weird worth double. Uses no extra random numbers, so the rest of the pattern is unchanged.
 if(type==='orb'&&g.oddOK&&r>.985){type='odd';k=Math.min(ODD.length-1,Math.floor((r-.985)/.015*ODD.length))}
+// Rare hearts: only while you're missing one, from the orb rolls just below the oddities (about one every 40 s).
+else if(type==='orb'&&g.oddOK&&!g.tut&&g.lives<3&&r>.977)type='heart';
 if(type==='L'&&g.t>45&&g.t>=(g.wallAt||0)&&g.rng()<.05){g.wallAt=g.t+20;const gap=Math.floor(g.rng()*6);for(let k=0;k<6;k++)if(k!==gap)g.items.push({type:'L',x:30+k*60,y:-30,vy:sp*.65,r:g.mod&&g.mod.id==='bigL'?22:16,rot:0,spin:0,dead:0,wall:1});return}
 const n=type==='L'&&g.t>12&&g.rng()<.35?2:1;
 for(let i=0;i<n;i++){const xx=i?Math.max(24,Math.min(LW-24,x+(g.rng()<.5?-70:70))):x;
-g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?(md==='bigL'?24:16):type==='leg'||type==='rizz'||type==='odd'?17:14,rot:type==='odd'?(Math.random()-.5)*4.4:0,spin:(g.rng()-.5)*3,dead:0,k})}}
+g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?(md==='bigL'?24:16):type==='leg'||type==='rizz'||type==='odd'||type==='heart'?17:14,rot:type==='odd'?(Math.random()-.5)*4.4:0,spin:(g.rng()-.5)*3,dead:0,k})}}
 const SHOUT={5:'W',10:'BIG W',20:'NO CAP',30:'SIGMA',50:'AURA LEGEND',75:'UNREAL',100:'FINAL BOSS'};
 function streakSound(g,m0,y=-60){const ph=SHOUT[g.combo];if(ph){pop(ph,LW/2,LH/2+y,'#ff3d7f',34,1.2);sfx('combo')}else sfx(mult(g)>m0?'up':'orb',g.combo)}
 function hit(g,it){
@@ -314,6 +328,7 @@ else if(it.type==='rizz'){g.rizz=6;let n=0;for(const o of g.items)if(o.type==='L
 else if(it.type==='odd'){const m0=mult(g);g.combo++;g.orbs++;const m=mult(g)*(g.rizz>0?2:1)*(g.mod&&g.mod.id==='speed'?2:1);g.score+=200*m;pop('+'+200*m,it.x,it.y,'#111',18,.8);
  pop('wait...',LW/2,LH/2-80,'#ff3d7f',30,1.5);pop('was that '+ODD[it.k][1]+'?',LW/2,LH/2-45,'#111',16,1.5);streakSound(g,m0,-130)}
 else if(it.type==='w'){g.shield=6;pop('W SHIELD',it.x,it.y,'#0a7a3d',22);sfx('shield')}
+else if(it.type==='heart'){if(g.lives<3){g.lives++;pop('+1 HEART',it.x,it.y,'#e0001b',24,1)}else{g.score+=500;pop('+500',it.x,it.y,'#111',18,.8)}sfx('chime');for(let i=0;i<8;i++)g.fx.push({x:it.x,y:it.y,vx:(Math.random()-.5)*160,vy:-40-Math.random()*120,life:.8,max:.8,k:'h'})}
 else hurt(g,it.x,it.y)}
 /* ---------- tutorial ---------- */
 const tip=$('#tip'),tipt=$('#tipt');
@@ -459,6 +474,8 @@ if(it.type==='orb'){const ph=it.y*.05+it.x;const pu=.5+.5*Math.sin(ph*1.7);cx.fi
 else if(it.type==='rizz'){cx.scale(1.25,1.25);const gl=.5+.5*Math.sin(it.y*.1);cx.fillStyle='rgba(255,120,200,'+(.25+.3*gl)+')';circ(0,0,22);cx.fill();cx.beginPath();cx.moveTo(0,-17);cx.lineTo(13,-5);cx.lineTo(0,17);cx.lineTo(-13,-5);cx.closePath();cx.fillStyle='#ff2f9a';cx.fill();cx.lineWidth=3;cx.strokeStyle='#111';cx.stroke();cx.beginPath();cx.moveTo(-13,-5);cx.lineTo(13,-5);cx.moveTo(0,-17);cx.lineTo(-5,-5);cx.lineTo(0,17);cx.moveTo(0,-17);cx.lineTo(5,-5);cx.lineTo(0,17);cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#ffc2e6';cx.beginPath();cx.moveTo(0,-17);cx.lineTo(-5,-5);cx.lineTo(-13,-5);cx.closePath();cx.fill();cx.fillStyle='#fff';cx.fillRect(-7,-10,3,3)}
 else if(it.type==='leg'){cx.scale(1.35,1.35);const gl=.5+.5*Math.sin(it.y*.08);cx.fillStyle='rgba(255,230,120,'+(.25+.25*gl)+')';circ(0,0,24);cx.fill();cx.lineCap='round';cx.beginPath();cx.moveTo(3,3);cx.lineTo(11,11);cx.lineWidth=8;cx.strokeStyle='#111';cx.stroke();cx.lineWidth=4;cx.strokeStyle='#fff6d8';cx.stroke();cx.lineWidth=2;cx.strokeStyle='#111';cx.fillStyle='#fff6d8';circ(13,9,3.5);cx.fill();cx.stroke();circ(9,13,3.5);cx.fill();cx.stroke();cx.save();cx.translate(-3,-3);cx.rotate(-Math.PI/4);cx.beginPath();cx.ellipse(0,0,12,9,0,0,Math.PI*2);cx.fillStyle='#ffc21f';cx.fill();cx.lineWidth=3;cx.strokeStyle='#111';cx.stroke();cx.beginPath();cx.ellipse(-3,-3,4.5,2,0,0,Math.PI*2);cx.fillStyle='#fff';cx.fill();cx.restore()}
 else if(it.type==='odd')drawOdd(it.k);
+else if(it.type==='heart'){const pu=.5+.5*Math.sin(it.y*.09);cx.fillStyle='rgba(255,90,130,'+(.2+.25*pu)+')';circ(0,0,22+pu*3);cx.fill();cx.scale(1+pu*.08,1+pu*.08);
+ cx.beginPath();cx.moveTo(0,15);cx.bezierCurveTo(-24,0,-16,-20,0,-8);cx.bezierCurveTo(16,-20,24,0,0,15);cx.closePath();ofs('#ff2d55');cx.fillStyle='#fff';cx.beginPath();cx.ellipse(-8,-6,3.5,2.2,-.6,0,Math.PI*2);cx.fill()}
 else if(it.type==='w'){cx.fillStyle='#3be37a';rr(-16,-16,32,32,8);cx.fill();cx.stroke();label('W',18,'#111')}
 else{if(it.r!==16)cx.scale(it.r/16,it.r/16);cx.fillStyle='#e0001b';rr(-17,-17,34,34,6);cx.fill();cx.stroke();label('L',20,'#fff')}
 cx.restore()}
@@ -621,8 +638,8 @@ function finish(){const g=G,s=Math.floor(g.score),daily=mode==='daily';
 const key=daily?'best.daily.'+g.date:'best.endless',prev=store.get(key,0),nb=s>prev;if(nb)store.set(key,s);if(nb&&prev>0)setTimeout(()=>sfx('fanfare'),1600);
 const nm=name||'PLAYER';
 const live=daily&&crewOn();
-if(live)rpc('log_run',{p_crew:crew,p_name:nm,p_day:g.date,p_score:s,p_look:look}).catch(()=>{});
-if(live)push(nm,g.date,s).then(()=>{setSync("Posted to today's board.");pull()}).catch(()=>setSync("Couldn't post right now. Your best is saved on this device."));
+if(live)logRun(nm,g.date,s).catch(()=>{});
+if(live)push(nm,g.date,s).then(()=>{setSync("Posted to today's board.");pull()}).catch(e=>setSync(e.status===404||!/name/.test(e.message)?"Couldn't post right now. Your best is saved on this device.":nameMsg(e)+' This score was not posted.'));
 lastBrag=!daily?`I farmed ${s.toLocaleString()} aura in Aura Farm practice (${rankOf(s)}).`:`I farmed ${s.toLocaleString()} aura on today's Aura Farm run (${rankOf(s)}). Beat that: ${inviteLink()}`;
 ov.hidden=false;ov.innerHTML=`<div class="pan"><p class="tiny">${daily?"Today's run":'Practice'}</p><p class="big rank">${rankOf(s)}</p><p class="big score">${s.toLocaleString()}</p>
 <p>aura farmed · ${g.orbs} orbs · best ${Math.max(prev,s).toLocaleString()}</p>${nb&&prev>0?'<p class="nb">New personal best</p>':''}${(g.unl||[]).map(u=>'<p class="nb" style="background:#b99bff">Unlocked: '+u+'! Equip it in Edit character</p>').join('')}
@@ -632,7 +649,9 @@ const b=$('#bragb');if(b)b.focus();else ov.querySelector('[data-go]').focus()}
 const setSync=t=>{const e=$('#sync');if(e)e.textContent=t};
 function nameErr(t){const e=$('#nmerr');e.textContent=t;e.hidden=false;$('#nm').focus()}
 function initAudio(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}}
-function start(m){const i=$('#nm');if(i&&m!=='tut'){const c=clean(i.value);if(c&&!okName(c))return nameErr('Pick a different name.');if(!c&&m==='daily'&&crewOn())return nameErr("Type your name so it shows on the board.");name=c;store.set('name',name)}
+let starting=false;
+async function start(m){const i=$('#nm');if(i&&m!=='tut'){const c=clean(i.value);if(c&&!okName(c))return nameErr('Pick a different name.');if(!c&&m==='daily'&&crewOn())return nameErr("Type your name so it shows on the board.");name=c;store.set('name',name)}
+if(m==='daily'&&crewOn()&&name&&nameChecked!==name){if(starting)return;starting=true;const ok=await checkName(name);starting=false;if(ok===false){if($('#nm'))return nameErr(nameMsg());showStart();return nameErr(nameMsg())}nameChecked=name}
 initAudio();
 newGame(m);if(m==='tut')tutBegin(G);else tip.hidden=true;ov.hidden=true;ov.innerHTML='';running=true;paused=false;showPz();acc=0;last=performance.now();hud();requestAnimationFrame(frame)}
 const pzBtn=$('#pz'),showPz=()=>{pzBtn.hidden=!running||paused};
