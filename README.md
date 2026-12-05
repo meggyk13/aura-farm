@@ -4,15 +4,15 @@ Farm aura. Dodge the Ls. Beat your friends' scores.
 
 **Play:** https://meggyk13.github.io/aura-farm/
 
-A single-page browser game: catch gold aura orbs, dodge falling Ls, survive Ohio Mode and beat two bosses (BIG L and MEGA CHONK) with a bow and arrow. Today's run drops the same pattern for everyone, so friends can compare scores on a shared crew leaderboard.
+A single-page browser game: catch gold aura orbs, dodge falling Ls, survive Ohio Mode and beat two bosses (BIG L and MEGA CHONK) with a bow and arrow. Today's run drops the same pattern for everyone, so friends can compare scores on one shared daily leaderboard.
 
 ## Features
 
-- **Daily run** with a twist on most days (Big L Day, Chicken Day, Zoomies Day, Rizz Day, Ohio Day, Tiny Day); two twist days each week (Monday to Sunday), regular days the rest of the time.
+- **Daily run** with two twist days each week (Big L Day, Chicken Day, Zoomies Day, Rizz Day, Ohio Day, Tiny Day), Monday to Sunday; regular days the rest of the time.
 - **Practice mode** with a random pattern.
 - **Character creator** with colours, hats, extras and faces, plus three unlockables (Boss crown, Chonk horns, Aura glow).
 - **Bosses:** BIG L (eye lasers, thrown Ls) and MEGA CHONK (TNT, body slam shockwave). They take turns, getting tougher each time.
-- **Crew leaderboards:** private boards reached by invite link or crew code, with each player's character, an All runs view, and a Reigning Sigma crown for yesterday's #1.
+- **Shared daily leaderboard:** everyone who types a name and plays Today's run goes on the same board automatically (no codes or invite links), with each player's character, an All runs view, and a Reigning Sigma crown for yesterday's #1. Until Dec 2026 there were private crew boards; the game now always uses the crew `EVERYONE`.
 - **Tutorial** on first visit; chiptune music and sound effects made in the browser (no audio files).
 
 ## Controls
@@ -26,9 +26,9 @@ Everything is in `index.html`: plain HTML, CSS and JavaScript drawing on a canva
 
 Settings, characters, personal bests and unlocks are saved in the browser's local storage on each device.
 
-## Crew leaderboard backend (Supabase)
+## Leaderboard backend (Supabase)
 
-Crew boards use a free [Supabase](https://supabase.com) project. The game only uses the project's **publishable** key, which is safe to put in a web page: the tables are locked, and the game can only call the functions below.
+The leaderboard uses a free [Supabase](https://supabase.com) project. The game only uses the project's **publishable** key, which is safe to put in a web page: the tables are locked, and the game can only call the functions below.
 
 To set up a new project, run these scripts in order in Supabase's **SQL Editor**:
 
@@ -38,7 +38,7 @@ To set up a new project, run these scripts in order in Supabase's **SQL Editor**
 
 Then put the project URL and publishable key in `SB_URL` and `SB_KEY` near the top of the script in `index.html`. Without them, the game still works with a local leaderboard where friends paste each other's score codes.
 
-Free Supabase projects pause after about a week with no visits; restore the project from the Supabase dashboard if the crew board stops loading.
+Free Supabase projects pause after about a week with no visits; restore the project from the Supabase dashboard if the board stops loading.
 
 ## Making changes
 
