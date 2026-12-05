@@ -13,10 +13,10 @@ Playable daily game with twists, two bosses, character creator and one shared da
 - Idea from the 5 Dec review, not started: limit or show replays of Today's run.
 
 ## Waiting on Meg
-- Run `supabase-names.sql` in Supabase (SQL Editor > New query > paste > Run). Until then names aren't protected, but the game works.
 - Feedback after the kids play.
 
 ## Recently done
+- 5 Dec 2026: Meg ran `supabase-names.sql`. Names are protected, scores capped at 300,000, the board takes the new character format, and keyless posting is closed.
 - 5 Dec 2026: character creator redone with tabs and a grid of previews. New: 7 colours (incl. Rainbow, Galaxy), 8 hats, 5 extras, 5 faces, and a new Hold part (ice cream, controller, balloon, phone, trophy, rubber duck). Looks are now one letter or digit per part; `supabase-names.sql` widens the board to accept them. Until it's run, the board gets the nearest old-style look.
 - 5 Dec 2026: name protection (device key; first device to post a name owns it; `players` table to free or block names), score cap 300,000, name filter catches number swaps and no longer blocks "GAY". Rare falling hearts (only while missing one, about every 40–60 s) give a heart back; from 6 Dec in Today's run.
 - 5 Dec 2026: review fixes. Pause button on screen (for tablets and phones), getting hit says "-1 HEART" (no aura was ever taken), Rizz says Ls "turned into orbs", catching a random object can trigger the streak shout, removed the old paste-codes box and brag codes.
