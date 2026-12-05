@@ -446,6 +446,8 @@ const ofs=c=>{cx.fillStyle=c;cx.fill();cx.stroke()},odot=(x,y,r)=>{circ(x,y,r);c
 const ODRAW={
  duck(){cx.beginPath();cx.ellipse(3,6,14,9,0,0,Math.PI*2);ofs('#ffd21f');cx.beginPath();cx.moveTo(-13,-9);cx.lineTo(-21,-5);cx.lineTo(-13,-2);cx.closePath();ofs('#ff8a1f');circ(-6,-7,8);ofs('#ffd21f');odot(-8,-9,1.8)},
  toaster(){const toast=x=>{rr(x,-17,12,13,4);ofs('#c27a35');rr(x+2.3,-15,7.4,9,3);cx.fillStyle='#f6dca6';cx.fill()};
+  cx.beginPath();cx.moveTo(-16,8);cx.bezierCurveTo(-30,6,-34,16,-27,18);cx.bezierCurveTo(-21,20,-25,25,-31,23);cx.lineWidth=2.5;cx.stroke();
+  cx.save();cx.translate(-33,22);cx.rotate(.5);rr(-4,-3,6,6,1.5);ofs('#111');cx.beginPath();cx.moveTo(-4,-1.5);cx.lineTo(-7,-1.5);cx.moveTo(-4,1.5);cx.lineTo(-7,1.5);cx.lineWidth=1.5;cx.stroke();cx.restore();cx.lineWidth=3;
   toast(-14);toast(2);rr(-21,-8,40,22,7);ofs('#dfe6ee');rr(-17,-4,4,14,2);cx.fillStyle='#fff';cx.fill();
   cx.beginPath();cx.moveTo(-15,-8);cx.lineTo(-3,-8);cx.moveTo(1,-8);cx.lineTo(13,-8);cx.lineWidth=4;cx.stroke();cx.lineWidth=3;
   rr(19,-3,7,5,2);ofs('#111');cx.beginPath();cx.moveTo(-8,8);cx.lineTo(10,8);cx.stroke();rr(-17,14,7,3,1);ofs('#111');rr(8,14,7,3,1);ofs('#111')},
