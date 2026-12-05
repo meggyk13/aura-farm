@@ -165,6 +165,7 @@ ol li.none{border-style:dashed;background:none!important;color:inherit!important
         <li><b>Unlockables:</b> beat BIG L for the Boss crown, beat MEGA CHONK for Chonk horns, and score 50,000 in one run for Aura glow.</li>
         <li><b>Reigning Sigma:</b> whoever is #1 on the board at midnight gets a crown next to their name all the next day.</li>
         <li><b>Sound:</b> turn on sound for music and effects. The <b>Sound</b> and <b>Music</b> switches are at the bottom of the game.</li>
+        <li><b>Random stuff:</b> every so often something that is definitely not an orb falls. Catch it anyway for double points.</li>
         <li>Missing an orb breaks your streak.</li>
         <li><b>Today's run</b> drops the same pattern for everyone, so it's a fair fight. It changes at midnight.</li>
         <li>Type your name before <b>Today's run</b> and your best score goes on the board by itself. Everyone playing today is on the same board.</li>
@@ -293,24 +294,29 @@ const modFor=d=>{const k=hashStr('mod'+d);if(d<'20261202')return MODS[k%MODS.len
 const todayMod=()=>modFor(today());
 function newGame(m){mode=m;const seed=G0seed=m==='daily'?hashStr('aura'+today()):(Math.random()*4294967296)>>>0;
 G={rng:mulberry(seed),date:today(),t:0,spawn:.8,items:[],pops:[],px:LW/2,score:0,combo:0,orbs:0,lives:3,inv:0,shield:0,shake:0,scroll:0,keys:{l:0,r:0},target:null,over:false,overT:0,rizz:0,fx:[],boss:null,bossN:0,nextBoss:5000,warn:0,arrows:[],lasers:[],cool:0,firing:false,bombs:[],waves:[],booms:[]};
-const g=G;const tm=m==='daily'?todayMod():null;g.mod=tm&&tm.id!=='none'?tm:null;const tiny=g.mod&&g.mod.id==='tiny';g.pw=tiny?12:18;g.ph=tiny?17:24;
+const g=G;g.oddOK=m!=='daily'||today()>='20261206';const tm=m==='daily'?todayMod():null;g.mod=tm&&tm.id!=='none'?tm:null;const tiny=g.mod&&g.mod.id==='tiny';g.pw=tiny?12:18;g.ph=tiny?17:24;
 g.orng=mulberry((seed^0x0b10)>>>0);g.ohio=0;g.ohioWarn=0;g.ohioAt=g.mod&&g.mod.id==='ohio'?12:25+g.orng()*20;
 if(g.mod)pop(g.mod.name,LW/2,LH/2-60,'#7b4dff',28,2)}
 const mult=g=>Math.min(10,1+Math.floor(g.combo/5));
+const ODD=[['duck','a rubber duck'],['toaster','a toaster'],['sock','a sock'],['pizza','pizza'],['banana','a banana'],['fish','a fish'],['toilet','a TOILET'],['cone','a traffic cone']];
 function pop(text,x,y,color,size,life=.9){G.pops.push({text,x:Math.max(70,Math.min(LW-70,x)),y,color,size,life,max:life})}
 function spawnOne(g,sp){const r=g.rng(),x=24+g.rng()*(LW-48),lc=Math.min(.55,.36+g.t*.003);
 const md=g.mod&&g.mod.id,pl=md==='chicken'?.08:.025,pr=pl+(md==='rizz'?.06:.015),pw=pr+.03;
-const type=r<pl?'leg':r<pr?'rizz':r<pw?'w':r<pw+lc?'L':'orb';
+let type=r<pl?'leg':r<pr?'rizz':r<pw?'w':r<pw+lc?'L':'orb',k=0;
+// Random oddities: the top 1.5% of orb rolls become something weird worth double. Uses no extra random numbers, so the rest of the pattern is unchanged.
+if(type==='orb'&&g.oddOK&&r>.985){type='odd';k=Math.min(ODD.length-1,Math.floor((r-.985)/.015*ODD.length))}
 if(type==='L'&&g.t>45&&g.t>=(g.wallAt||0)&&g.rng()<.05){g.wallAt=g.t+20;const gap=Math.floor(g.rng()*6);for(let k=0;k<6;k++)if(k!==gap)g.items.push({type:'L',x:30+k*60,y:-30,vy:sp*.65,r:g.mod&&g.mod.id==='bigL'?22:16,rot:0,spin:0,dead:0,wall:1});return}
 const n=type==='L'&&g.t>12&&g.rng()<.35?2:1;
 for(let i=0;i<n;i++){const xx=i?Math.max(24,Math.min(LW-24,x+(g.rng()<.5?-70:70))):x;
-g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?(md==='bigL'?24:16):type==='leg'||type==='rizz'?17:14,rot:0,spin:(g.rng()-.5)*3,dead:0})}}
+g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?(md==='bigL'?24:16):type==='leg'||type==='rizz'||type==='odd'?17:14,rot:0,spin:(g.rng()-.5)*3,dead:0,k})}}
 function hit(g,it){
 if(it.type==='orb'){if(g.tut){g.tut.got=(g.tut.got||0)+1;setTip(TUT[1](g))}const m0=mult(g);g.combo++;g.orbs++;const m=mult(g)*(g.rizz>0?2:1)*(g.mod&&g.mod.id==='speed'?2:1);g.score+=100*m;pop('+'+100*m,it.x,it.y,'#111',16,.6);
 const ph={5:'W',10:'BIG W',20:'NO CAP',30:'SIGMA',50:'AURA LEGEND',75:'UNREAL',100:'FINAL BOSS'}[g.combo];
 if(ph){pop(ph,LW/2,LH/2-60,'#ff3d7f',34,1.2);sfx('combo')}else sfx(mult(g)>m0?'up':'orb',g.combo)}
 else if(it.type==='leg'){g.combo+=3;g.score+=750*mult(g);pop('WINNER WINNER!!',LW/2,LH/2-60,'#e08a00',28,1.3);sfx('leg')}
 else if(it.type==='rizz'){g.rizz=6;let n=0;for(const o of g.items)if(o.type==='L'&&!o.dead){toOrb(g,o);n++}pop('MAX RIZZ!!',LW/2,LH/2-70,'#ff2f9a',38,1.4);if(n)pop(n+' L'+(n>1?'s':'')+' turned into Ws',LW/2,LH/2-30,'#111',16,1.2);sfx('rizz');setTimeout(()=>sfx('combo'),160)}
+else if(it.type==='odd'){const m0=mult(g);g.combo++;g.orbs++;const m=mult(g)*(g.rizz>0?2:1)*(g.mod&&g.mod.id==='speed'?2:1);g.score+=200*m;pop('+'+200*m,it.x,it.y,'#111',18,.8);
+ pop('wait...',LW/2,LH/2-80,'#ff3d7f',30,1.5);pop('was that '+ODD[it.k][1]+'?',LW/2,LH/2-45,'#111',16,1.5);sfx(mult(g)>m0?'up':'orb',g.combo)}
 else if(it.type==='w'){g.shield=6;pop('W SHIELD',it.x,it.y,'#0a7a3d',22);sfx('shield')}
 else hurt(g,it.x,it.y)}
 /* ---------- tutorial ---------- */
@@ -435,10 +441,23 @@ const circ=(x,y,r)=>{cx.beginPath();cx.arc(x,y,r,0,Math.PI*2)};
 function heartAt(x,y,s){cx.beginPath();cx.moveTo(x,y+s*.9);cx.bezierCurveTo(x-s*1.6,y-s*.2,x-s*.6,y-s*1.3,x,y-s*.4);cx.bezierCurveTo(x+s*.6,y-s*1.3,x+s*1.6,y-s*.2,x,y+s*.9);cx.fillStyle='#ff2f9a';cx.fill();cx.lineWidth=1.5;cx.strokeStyle='#fff';cx.stroke()}
 const rr=(x,y,w,h,r)=>{cx.beginPath();if(cx.roundRect)cx.roundRect(x,y,w,h,r);else cx.rect(x,y,w,h)};
 function label(t,s,c){cx.font=s+'px Bungee, Impact, sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillStyle=c;cx.fillText(t,0,2)}
+/* random oddities: drawn about 34px across, thick outline like everything else */
+const ofs=c=>{cx.fillStyle=c;cx.fill();cx.stroke()},odot=(x,y,r)=>{circ(x,y,r);cx.fillStyle='#111';cx.fill()};
+const ODRAW={
+ duck(){cx.beginPath();cx.ellipse(3,6,14,9,0,0,Math.PI*2);ofs('#ffd21f');cx.beginPath();cx.moveTo(-13,-9);cx.lineTo(-21,-5);cx.lineTo(-13,-2);cx.closePath();ofs('#ff8a1f');circ(-6,-7,8);ofs('#ffd21f');odot(-8,-9,1.8)},
+ toaster(){rr(-10,-18,8,11,2);ofs('#d9a05b');rr(2,-18,8,11,2);ofs('#d9a05b');rr(-15,-10,30,22,6);ofs('#c9d1d9');rr(15,-2,4,8,1);ofs('#111');cx.beginPath();cx.moveTo(-9,4);cx.lineTo(9,4);cx.stroke()},
+ sock(){cx.beginPath();cx.moveTo(-2,-17);cx.lineTo(10,-17);cx.lineTo(10,5);cx.quadraticCurveTo(10,15,0,15);cx.lineTo(-11,15);cx.quadraticCurveTo(-17,15,-17,9);cx.quadraticCurveTo(-17,3,-11,3);cx.lineTo(-2,3);cx.closePath();ofs('#fff');rr(-2,-17,12,6,1);ofs('#3b82f6')},
+ pizza(){cx.beginPath();cx.moveTo(0,17);cx.lineTo(-14,-11);cx.lineTo(14,-11);cx.closePath();ofs('#ffcf5a');rr(-16,-17,32,7,3);ofs('#c97a2b');circ(-4,-3,3);ofs('#d94a3a');circ(4,1,3);ofs('#d94a3a');circ(0,8,2.5);ofs('#d94a3a')},
+ banana(){cx.beginPath();cx.arc(0,-14,24,Math.PI*.2,Math.PI*.8);cx.arc(0,-26,24,Math.PI*.75,Math.PI*.25,true);cx.closePath();ofs('#ffe14d');rr(16,-7,5,5,1);ofs('#5a3b1c')},
+ fish(){cx.beginPath();cx.moveTo(9,0);cx.lineTo(19,-9);cx.lineTo(19,9);cx.closePath();ofs('#5ec8f2');cx.beginPath();cx.ellipse(-3,0,14,9,0,0,Math.PI*2);ofs('#5ec8f2');odot(-10,-2,1.8);cx.beginPath();cx.arc(1,0,6,-1,1);cx.stroke()},
+ toilet(){rr(5,-17,11,18,3);ofs('#fff');rr(-7,6,11,11,2);ofs('#fff');cx.beginPath();cx.moveTo(-16,-2);cx.lineTo(9,-2);cx.quadraticCurveTo(9,11,-3,11);cx.quadraticCurveTo(-16,11,-16,-2);cx.closePath();ofs('#fff');rr(-17,-5,27,4,2);ofs('#9fd8ff')},
+ cone(){rr(-15,11,30,6,2);ofs('#ff8a1f');cx.beginPath();cx.moveTo(0,-17);cx.lineTo(11,12);cx.lineTo(-11,12);cx.closePath();ofs('#ff8a1f');cx.beginPath();cx.moveTo(-5,-3);cx.lineTo(5,-3);cx.lineTo(7,3);cx.lineTo(-7,3);cx.closePath();cx.fillStyle='#fff';cx.fill()}};
+function drawOdd(k){ODRAW[ODD[k][0]]()}
 function drawItem(it){cx.save();cx.translate(it.x,it.y);if(it.type!=='orb')cx.rotate(it.rot*.3);cx.lineWidth=3;cx.strokeStyle='#111';
 if(it.type==='orb'){const ph=it.y*.05+it.x;const pu=.5+.5*Math.sin(ph*1.7);cx.fillStyle='rgba(255,214,60,'+(.22+.2*pu)+')';circ(0,0,it.r+6+pu*2);cx.fill();const gr=cx.createRadialGradient(-4,-5,2,0,0,it.r);gr.addColorStop(0,'#fff7c2');gr.addColorStop(.55,'#ffd21f');gr.addColorStop(1,'#ff9a1f');cx.fillStyle=gr;circ(0,0,it.r);cx.fill();cx.stroke();cx.save();cx.rotate(ph);cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=2;cx.lineCap='round';cx.beginPath();cx.arc(0,0,it.r-5,0,1.9);cx.stroke();cx.beginPath();cx.arc(0,0,it.r-5,Math.PI,Math.PI+1.2);cx.stroke();cx.restore();cx.fillStyle='#fff';cx.beginPath();cx.ellipse(-5,-6,3.5,2.2,-.6,0,Math.PI*2);cx.fill();const sz=2+pu*3;cx.save();cx.translate(it.r-2,-it.r+2);cx.beginPath();cx.moveTo(0,-sz*2);cx.lineTo(sz*.45,0);cx.lineTo(0,sz*2);cx.lineTo(-sz*.45,0);cx.closePath();cx.moveTo(-sz*2,0);cx.lineTo(0,sz*.45);cx.lineTo(sz*2,0);cx.lineTo(0,-sz*.45);cx.closePath();cx.fillStyle='#fff';cx.fill();cx.restore()}
 else if(it.type==='rizz'){cx.scale(1.25,1.25);const gl=.5+.5*Math.sin(it.y*.1);cx.fillStyle='rgba(255,120,200,'+(.25+.3*gl)+')';circ(0,0,22);cx.fill();cx.beginPath();cx.moveTo(0,-17);cx.lineTo(13,-5);cx.lineTo(0,17);cx.lineTo(-13,-5);cx.closePath();cx.fillStyle='#ff2f9a';cx.fill();cx.lineWidth=3;cx.strokeStyle='#111';cx.stroke();cx.beginPath();cx.moveTo(-13,-5);cx.lineTo(13,-5);cx.moveTo(0,-17);cx.lineTo(-5,-5);cx.lineTo(0,17);cx.moveTo(0,-17);cx.lineTo(5,-5);cx.lineTo(0,17);cx.lineWidth=1.5;cx.stroke();cx.fillStyle='#ffc2e6';cx.beginPath();cx.moveTo(0,-17);cx.lineTo(-5,-5);cx.lineTo(-13,-5);cx.closePath();cx.fill();cx.fillStyle='#fff';cx.fillRect(-7,-10,3,3)}
 else if(it.type==='leg'){cx.scale(1.35,1.35);const gl=.5+.5*Math.sin(it.y*.08);cx.fillStyle='rgba(255,230,120,'+(.25+.25*gl)+')';circ(0,0,24);cx.fill();cx.lineCap='round';cx.beginPath();cx.moveTo(3,3);cx.lineTo(11,11);cx.lineWidth=8;cx.strokeStyle='#111';cx.stroke();cx.lineWidth=4;cx.strokeStyle='#fff6d8';cx.stroke();cx.lineWidth=2;cx.strokeStyle='#111';cx.fillStyle='#fff6d8';circ(13,9,3.5);cx.fill();cx.stroke();circ(9,13,3.5);cx.fill();cx.stroke();cx.save();cx.translate(-3,-3);cx.rotate(-Math.PI/4);cx.beginPath();cx.ellipse(0,0,12,9,0,0,Math.PI*2);cx.fillStyle='#ffc21f';cx.fill();cx.lineWidth=3;cx.strokeStyle='#111';cx.stroke();cx.beginPath();cx.ellipse(-3,-3,4.5,2,0,0,Math.PI*2);cx.fillStyle='#fff';cx.fill();cx.restore()}
+else if(it.type==='odd')drawOdd(it.k);
 else if(it.type==='w'){cx.fillStyle='#3be37a';rr(-16,-16,32,32,8);cx.fill();cx.stroke();label('W',18,'#111')}
 else{if(it.r!==16)cx.scale(it.r/16,it.r/16);cx.fillStyle='#e0001b';rr(-17,-17,34,34,6);cx.fill();cx.stroke();label('L',20,'#fff')}
 cx.restore()}

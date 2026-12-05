@@ -15,6 +15,7 @@ Playable daily game with twists, two bosses, character creator and one shared da
 - Feedback after the kids play.
 
 ## Recently done
+- 5 Dec 2026: random oddities (rubber duck, toaster, sock, pizza, banana, fish, toilet, traffic cone) fall about every 20–30 s. Catching one is worth double an orb and counts toward the streak; missing one doesn't break it. In Today's run they start 6 Dec, so today's pattern stays fair.
 - 5 Dec 2026: gentler difficulty and fewer twist days.
   - Twist days: two a week (Mon–Sun) from 6 Dec 2026, regular days otherwise. Earlier days unchanged.
   - Fall speed climbs half as fast (190 → 480 over ~72 s, was 190 → 560 over ~46 s).
