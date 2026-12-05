@@ -162,7 +162,7 @@ ol li.none{border-style:dashed;background:none!important;color:inherit!important
       <ul class="tips">
         <li><b>Boss fights:</b> hit 5,000 aura and BIG L shows up. A dashed red line warns where his laser will hit, so move! Your bow shoots by itself while you <b>hold Space</b> (or W / up arrow), or while your <b>finger stays on the screen</b>. Beat him for a big bonus and a heart back.</li>
         <li><b>Boss 2, MEGA CHONK:</b> 15,000 aura later he drops <b>TNT</b> (stay out of the red circles) and <b>body slams</b> you. When his dashed ring appears, run out of it before the shockwave. Shoot him while he's on the ground! After that the two bosses take turns, getting tougher each time.</li>
-        <li>After 30 seconds, watch out for <b>L walls</b>: a whole row of Ls with one gap. Find it fast.</li>
+        <li>After 45 seconds, watch out for the odd <b>L wall</b>: a whole row of Ls with one gap. Find it fast.</li>
         <li><b>Ohio Mode:</b> sometimes YOU HAVE ENTERED OHIO. The world flips upside down and your controls go backwards for 6 seconds.</li>
         <li><b>Daily twist:</b> every day's run has a modifier, like Big L Day or Chicken Day. It's on the start screen.</li>
         <li><b>Unlockables:</b> beat BIG L for the Boss crown, beat MEGA CHONK for Chonk horns, and score 50,000 in one run for Aura glow.</li>
@@ -289,7 +289,10 @@ const MODS=[
  {id:'ohio',name:'OHIO DAY',desc:'Ohio Mode happens way more often.'},
  {id:'tiny',name:'TINY DAY',desc:'You are tiny today. Easier to dodge, harder to catch.'}];
 const REGULAR={id:'none',name:'REGULAR DAY',desc:'No twist today. Just pure aura farming.'};
-const modFor=d=>{const k=hashStr('mod'+d);if(d<'20261202')return MODS[k%MODS.length];const pool=[...MODS,REGULAR,REGULAR,REGULAR];return pool[k%pool.length]};
+// Twist days: from 6 Dec 2026, exactly two twist days a week (Mon-Sun), picked from the week number so everyone gets the same days. Earlier days keep their old rules so past boards still match.
+const twistDays=d=>{const t=Date.UTC(+d.slice(0,4),+d.slice(4,6)-1,+d.slice(6,8))/864e5,wk=Math.floor((t+3)/7),h=hashStr('wk'+wk),a=h%7,b=(a+1+(h>>>3)%6)%7;return{dow:(t+3)%7,a,b}};
+const modFor=d=>{const k=hashStr('mod'+d);if(d<'20261202')return MODS[k%MODS.length];if(d<'20261206'){const pool=[...MODS,REGULAR,REGULAR,REGULAR];return pool[k%pool.length]}
+ const w=twistDays(d);return w.dow===w.a||w.dow===w.b?MODS[k%MODS.length]:REGULAR};
 const todayMod=()=>modFor(today());
 function newGame(m){mode=m;const seed=G0seed=m==='daily'?hashStr('aura'+today()):(Math.random()*4294967296)>>>0;
 G={rng:mulberry(seed),date:today(),t:0,spawn:.8,items:[],pops:[],px:LW/2,score:0,combo:0,orbs:0,lives:3,inv:0,shield:0,shake:0,scroll:0,keys:{l:0,r:0},target:null,over:false,overT:0,rizz:0,fx:[],boss:null,bossN:0,nextBoss:5000,warn:0,arrows:[],lasers:[],cool:0,firing:false,bombs:[],waves:[],booms:[]};
@@ -298,10 +301,10 @@ g.orng=mulberry((seed^0x0b10)>>>0);g.ohio=0;g.ohioWarn=0;g.ohioAt=g.mod&&g.mod.i
 if(g.mod)pop(g.mod.name,LW/2,LH/2-60,'#7b4dff',28,2)}
 const mult=g=>Math.min(10,1+Math.floor(g.combo/5));
 function pop(text,x,y,color,size,life=.9){G.pops.push({text,x:Math.max(70,Math.min(LW-70,x)),y,color,size,life,max:life})}
-function spawnOne(g,sp){const r=g.rng(),x=24+g.rng()*(LW-48),lc=Math.min(.58,.36+g.t*.005);
+function spawnOne(g,sp){const r=g.rng(),x=24+g.rng()*(LW-48),lc=Math.min(.55,.36+g.t*.003);
 const md=g.mod&&g.mod.id,pl=md==='chicken'?.08:.025,pr=pl+(md==='rizz'?.06:.015),pw=pr+.03;
 const type=r<pl?'leg':r<pr?'rizz':r<pw?'w':r<pw+lc?'L':'orb';
-if(type==='L'&&g.t>30&&g.rng()<.1){const gap=Math.floor(g.rng()*6);for(let k=0;k<6;k++)if(k!==gap)g.items.push({type:'L',x:30+k*60,y:-30,vy:sp*.8,r:g.mod&&g.mod.id==='bigL'?22:16,rot:0,spin:0,dead:0,wall:1});return}
+if(type==='L'&&g.t>45&&g.t>=(g.wallAt||0)&&g.rng()<.05){g.wallAt=g.t+20;const gap=Math.floor(g.rng()*6);for(let k=0;k<6;k++)if(k!==gap)g.items.push({type:'L',x:30+k*60,y:-30,vy:sp*.65,r:g.mod&&g.mod.id==='bigL'?22:16,rot:0,spin:0,dead:0,wall:1});return}
 const n=type==='L'&&g.t>12&&g.rng()<.35?2:1;
 for(let i=0;i<n;i++){const xx=i?Math.max(24,Math.min(LW-24,x+(g.rng()<.5?-70:70))):x;
 g.items.push({type,x:xx,y:-30-i*14,vy:sp*(type==='L'?1:.9)*(.9+g.rng()*.2),r:type==='L'?(md==='bigL'?24:16):type==='leg'||type==='rizz'?17:14,rot:0,spin:(g.rng()-.5)*3,dead:0})}}
@@ -395,14 +398,14 @@ if(g.shake>0)g.shake-=dt;
 if(g.over){g.overT-=dt;if(g.overT<=0){running=false;finish()}return}
 g.t+=dt;g.scroll+=dt*(90+g.t*3);g.score+=dt*10;
 if(!g.tut&&!g.glowed&&g.score>=50000){g.glowed=1;unlock(g,'glow','Aura glow')}
-const sp=Math.min(190+g.t*8,560)*(g.mod&&g.mod.id==='speed'?1.2:1);
+const sp=Math.min(190+g.t*4,480)*(g.mod&&g.mod.id==='speed'?1.2:1);
 if(!g.tut){if(g.ohio>0){g.ohio-=dt;if(g.ohio<=0){g.ohio=0;pop('you escaped Ohio',LW/2,LH/2-40,'#111',20,1.4);g.ohioAt=g.t+(g.mod&&g.mod.id==='ohio'?18+g.orng()*10:40+g.orng()*30)}}
  else if(g.ohioWarn>0){g.ohioWarn-=dt;if(g.ohioWarn<=0){g.ohio=6;g.shake=.3;sfx('zap')}}
  else if(g.t>=g.ohioAt&&!g.boss&&g.warn<=0){g.ohioWarn=1.6;sfx('ohio')}}
 if(g.tut)tutStep(g,dt);
 if(!g.tut&&!g.boss&&g.warn<=0&&g.score>=g.nextBoss){g.warn=2.2;sfx('siren')}
 if(g.warn>0){g.warn-=dt;if(g.warn<=0)startBoss(g)}
-if(!g.tut&&!g.boss&&g.warn<=0){g.spawn-=dt;if(g.spawn<=0){g.spawn=Math.max(.24,.7-g.t*.012);spawnOne(g,sp)}}
+if(!g.tut&&!g.boss&&g.warn<=0){g.spawn-=dt;if(g.spawn<=0){g.spawn=Math.max(.3,.7-g.t*.006);spawnOne(g,sp)}}
 if(g.cool>0)g.cool-=dt;if(g.firing||g.keys.f)fire(g);
 if(g.boss)bossStep(g,dt);
 for(const a of g.arrows){a.y-=680*dt;const b=g.boss;if(b&&!b.dying&&(b.mode!=='hover'||b.y>=b.ty-5)&&Math.abs(a.x-b.x)<b.hw&&Math.abs(a.y-b.y)<b.hh){a.dead=1;bossHit(g)}if(a.y<-30)a.dead=1}

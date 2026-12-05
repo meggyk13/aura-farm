@@ -8,7 +8,7 @@ A single-page browser game: catch gold aura orbs, dodge falling Ls, survive Ohio
 
 ## Features
 
-- **Daily run** with a twist on most days (Big L Day, Chicken Day, Zoomies Day, Rizz Day, Ohio Day, Tiny Day); about one day in three is a regular day.
+- **Daily run** with a twist on most days (Big L Day, Chicken Day, Zoomies Day, Rizz Day, Ohio Day, Tiny Day); two twist days each week (Monday to Sunday), regular days the rest of the time.
 - **Practice mode** with a random pattern.
 - **Character creator** with colours, hats, extras and faces, plus three unlockables (Boss crown, Chonk horns, Aura glow).
 - **Bosses:** BIG L (eye lasers, thrown Ls) and MEGA CHONK (TNT, body slam shockwave). They take turns, getting tougher each time.
@@ -44,4 +44,4 @@ Free Supabase projects pause after about a week with no visits; restore the proj
 
 - **New hats, extras, faces or colours:** add them to the end of `HATS`, `EXTRAS`, `FACES` or `COLORS` and draw them in `drawChar`. Never reorder or remove existing ones, because characters are saved by position. Each list can hold up to 10 items.
 - **Difficulty:** fall speed and spawn rate are set in `step` (`sp` and `g.spawn`); boss health is in `startBoss`.
-- **Daily twists:** edit `MODS`; the share of regular days is set by how many `REGULAR` entries are in `modFor`.
+- **Daily twists:** edit `MODS`; which days get a twist is set in `twistDays` and `modFor` (two a week since 6 Dec 2026; earlier days keep their old rules so past boards still match). L walls are in `spawnOne`.
